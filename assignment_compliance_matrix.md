@@ -4,8 +4,8 @@
 **Denetim tarihi:** 7 Aralık 2026
 **Denetim baseline'ı:** `4d28f63` (Commit 13); algoritma kilidi `a516c43`; tahmin kilidi `1d7f881`
 **Normatif kaynak:** `Goruntu_Isleme_Yuksek_Lisans_Midterm_Odevi.docx`, Bölüm 1–21.
-**Kapsam:** Orijinal ödev metni, paylaşılan deney CSV'leri, mevcut kaynak modülleri, görseller ve yerel terminal kayıtları. Commit 14 yerel dosya envanteri, anahtar sözcük taraması, requirements içeriği ve README başlangıcı incelendi. Depo denetimi tamamlandı; bu belge nihai teslim uygunluk onayı değildir. Tam fiziksel Git ağacı, bütün README metni ve temiz kurulum bu ortamda bağımsız olarak sınanmadı.
-**Revizyon:** 5 — Commit 16 kapanışı ve Commit 17 teknik rapor denetimi; push bekliyor.
+**Kapsam:** Orijinal ödev metni, paylaşılan deney CSV'leri, mevcut kaynak modülleri, görseller ve yerel terminal kayıtları. Commit 14 yerel dosya envanteri, anahtar sözcük taraması, requirements içeriği ve README başlangıcı incelendi. Commit 18: tam README metni incelendi; yerel Git envanteri, iki macOS ortamı ve kritik hash kontrolleri öğrencinin terminal kayıtlarıyla doğrulandı. Bu ortamda tam fiziksel Git deposu bağımsız olarak yeniden yürütülmedi; bu belge öğretim elemanının kabul onayı değildir.
+**Revizyon:** 6 — Commit 17 kapanışı ve Commit 18 nihai otomatik denetimi; son commit/push ve ders teslimi bekliyor.
 
 ## Durum anahtarı
 
@@ -17,7 +17,7 @@
 
 Dosya adları proje köküne göre yazılmıştır. Deney CSV'leri `outputs/` altındadır; görsellerin Git dışında üretilmesi amaçlanmıştır. Bu belge bir denetim kaydıdır; hocanın vereceği notu öngörmez.
 
-**Revizyon 5 durum dağılımı:** 57 KANITLI, 0 RAPOR, 0 AÇIK, 6 DOĞRULA, 2 SAPMA; toplam 65. Bu sayılar teslim notu değildir.
+**Revizyon 6 durum dağılımı:** 59 KANITLI, 0 RAPOR, 0 AÇIK, 4 DOĞRULA, 2 SAPMA; toplam 65. Bu sayılar teslim notu değildir.
 
 ## A. Araştırma, deneyler ve bilimsel protokol
 
@@ -86,7 +86,7 @@ FIG-04 için gerekirse yalnızca development t011 üzerinde sabit CP-004 aşamal
 
 | ID | Gereksinim | Kanıt / mevcut durum | Durum | Kapatma ölçütü |
 |---|---|---|---|---|
-| DEL-01 | README.md: amaç, veri linki, seed, gereksinimler, notebook ve sıra, final, CSV/grafik açıklaması | Commit 16 `5bba6dc` push PASS; README eki uygulanmış, eski placeholder güncellenmiş. Commit 17 DOI ve rapor bilgisi eki hazır. | DOĞRULA | Commit 18’de tüm README gözden geçirilir. |
+| DEL-01 | README.md: amaç, veri linki, seed, gereksinimler, notebook ve sıra, final, CSV/grafik açıklaması | Tam README 2774 satır; §18.3 içerik kontrolü 8/8; yerel denetimde 59 modül komutunun giriş noktaları mevcut. | KANITLI | Güncel çalışma yolu §16; tarihsel komutların yeniden yürütülmesi DEL-10 kapsamında sınırlı. |
 | DEL-02 | requirements.txt, sürümler | Orijinal requirements.txt değişmedi; requirements-portable.txt 17 temel sürüm, temiz macOS kurulumu, 17/17 sürüm/import, pip check ve 694 test PASS. | KANITLI | İki profil ve Python 3.14.6 belgelenir; Windows/Linux uyumluluğu doğrulanmadı. |
 | DEL-03 | main.ipynb | 39 hücre, 19 kod hücresi; iki macOS ortamında iki mod 19/19, sıfır hata; 5bba6dc push PASS. | KANITLI | Öğretim elemanı erişimi DEL-15. |
 | DEL-04 | selected_frames.csv | Yüklenen CSV 30×6, seed 31426; SHA-256 `8a19b7dbbf5fe25bfbc88440e9f7cabcb42fcf99760ab853d47d8b9aef8d3c7a`; Tablo 1 eşleşti. | KANITLI | Korunur. |
@@ -95,13 +95,13 @@ FIG-04 için gerekirse yalnızca development t011 üzerinde sabit CP-004 aşamal
 | DEL-07 | final_pipeline.json | SHA-256 `9c7fac8ec618294bd342360672de05108dd6569d9c391a37fd9233fa2f9528b9` | KANITLI | Korunur. |
 | DEL-08 | test_predictions_locked.csv | Kökte mevcut, manifestle byte-identical | SAPMA | REQ-029'a bak. |
 | DEL-09 | test_results.csv | 15 kare + başlık; zorunlu sayım/hata sütunları | KANITLI | Korunur. |
-| DEL-10 | 18.1: 10 işlevin tekrar üretilebilirliği | Modüler kaynaklar, 694 test iki ortamda PASS; notebook iki mod, gerçek t011 hash ve kayıt denetimleri PASS. Tarihsel çalışma sırası README ekinde. | DOĞRULA | Tam tarihsel grid yeniden yürütülmedi; son teslimde 18.1 işlevleri ve çalışma talimatları gözden geçirilir. Kilitli tahminler değiştirilmez. |
+| DEL-10 | 18.1: 10 işlevin tekrar üretilebilirliği | Modüler kaynaklar, 694 test iki ortamda PASS; iki notebook modu, gerçek t011 hash ve kayıt denetimleri PASS. README tarihsel sıra ve 59 mevcut giriş noktası içerir. | DOĞRULA | Tüm tarihsel deney gridleri baştan yürütülmedi; giriş noktası varlığı tam yürütme kanıtı değildir. Ayrı tarihsel çalışma kopyası gerekir; kilitli tahminler değiştirilmez. |
 | DEL-11 | 18.4: ayrı commit'ler | a516c43 / 1d7f881 / 4d28f63 | KANITLI | Git geçmişi korunur; REQ-029 açıklanır. |
-| DEL-12 | 18.5: orijinal görüntü ve referans maskesi Git'e konmaz | Yerel `git ls-files data/` ve `git log --all --oneline -- data/` boş; takip edilen TIFF/PNG/JPG/ZIP yok; 20 validation + 30 test NPZ tahmin haritası takip ediliyor. | DOĞRULA | Orijinal/GT dosyaları için mevcut envanter olumlu; data/ dışındaki geçmiş dosya yolları ayrıca denetlenebilir. NPZ formatındaki türetilmiş label haritalarının 18.5 kapsamındaki kabulü öğretim elemanından doğrulanmalı. Git geçmişi otomatik değiştirilmez. |
+| DEL-12 | 18.5: orijinal görüntü ve referans maskesi Git’e konmaz | HEAD ve erişilebilir yerel ref geçmişi: 256 benzersiz yol, 0 görüntü/arşiv/belge adayı; 20 validation + 30 test türetilmiş NPZ. Notebook çıktı/attachment yok. | DOĞRULA | Yol taraması tüm içeriklerin semantik denetimi değildir. NPZ paylaşımının §18.5 kapsamında kabulü öğretim elemanından doğrulanmalı; geçmiş yeniden yazılmaz. |
 | DEL-13 | 18.5: notebook çıktılarını temizleme | main.ipynb gömülü çıktı/attachment kontrolü otomatik testte PASS; çalıştırılmış kopyalar geçici dizinde; özel PNG Git ignore PASS. | KANITLI | Commit 16 ve nihai Git ağacında kontrolü tekrarla. |
 | DEL-14 | 19.1: teknik PDF | `Hakan_Arik_Goruntu_Isleme_Rapor.pdf`, 8 ana metin + 1 kaynakça + 8 ek = 17 sayfa; SHA-256 `588711e6afa849b13873e6b4621630132ea0315fd100c48fbbb8a5b6d0349c32`. | KANITLI | PDF ve DOCX özel teslim; GitHub’a eklenmez. |
-| DEL-15 | 19.2–3: GitHub ve erişilebilir notebook | 5bba6dc main/origin/main senkron; Notebook GitHub push PASS. | DOĞRULA | Öğretim elemanının erişimi öğrenci tarafından kontrol edilir. |
-| DEL-16 | 19.4–5: CSV ve tekrar üretilebilirlik | Altı kök CSV/JSON, 694 test iki ortamda PASS; rapor tabloları kaynaklarla çapraz doğrulandı. | DOĞRULA | Nihai teslim denetimi; süreler donanıma bağlıdır. |
+| DEL-15 | 19.2–3: GitHub ve erişilebilir notebook | Commit 17 `dfa095e` push PASS; HEAD ve yerel origin/main eşit; Notebook takip ediliyor. | DOĞRULA | Yerel ref eşitliği öğretim elemanının GitHub erişimini kanıtlamaz. Öğrenci erişimi ve gerçek ders teslimini tamamlar. |
+| DEL-16 | 19.4–5: CSV ve tekrar üretilebilirlik bilgileri | Altı kök CSV/JSON, 694 test iki macOS ortamında PASS; rapor tabloları çapraz doğrulandı; nihai denetim 13 hash ve 5 tarihsel baseline PASS, özel PDF hash PASS. | KANITLI | Teslim kayıtları ve belgelenmiş ortam tutarlıdır; tam tarihsel yeniden yürütme DEL-10 kapsamında, süreler donanıma bağlı. Gerçek ders teslimi bekliyor. |
 
 ## D. Rubrik (Bölüm 21) – kanıt yerleşimi
 
@@ -205,3 +205,23 @@ Commit 16 `5bba6dc` main/origin/main senkron; altı dosya, 694 test, 109 bilinen
 PDF üzerinde 8 ana metin + 1 kaynakça + 8 ek sayfası doğrulandı; 5 tablo, 6 şekil, 9 tartışma sorusu ve 19 kaynak kaydı. Validation/test metrikleri mevcut sonuçlardan hesaplanarak doğrulandı. Kaynakça bibliyografik ve resmi kayıtlarla kontrol edildi, bütün yayınların tam metni okunmuş değildir. PDF/DOCX özel teslimde tutulur.
 
 Kalan DOĞRULA: REQ-028, DEL-01, DEL-10, DEL-12, DEL-15, DEL-16. Öğretim elemanı erişimi, bireysel çalışma ve varsa AI kullanım koşulları, tam tarihsel yeniden yürütme ve platformlar arası eşdeğerlik garanti edilmez. REQ-029/DEL-08 aynı biçimsel isim sapmasının iki kontrol kaydıdır. Test sonrası tamamlayıcı deneyler ve türetilmiş NPZ kabulü belirsizdir. Nihai teslim öğrenci tarafından yapılır.
+
+## J. Commit 17 kapanışı ve Commit 18 nihai otomatik denetim kanıtı
+
+Commit 17 `dfa095e814c9d7f03eefbc2e17209cbf09055c89` GitHub push PASS; yalnız README ve uygunluk matrisi değişti. İki takip edilmeyen özel çalışma dosyası depo dışına taşındı; denetimde çalışma ağacı temiz. Commit 17 öncesi 694 test (109 bilinen uyarı, 23,57 s), pip check ve beş check-only PASS. I bölümü tarihsel ara kayıt olarak korunur.
+
+| Kontrol | Sonuç |
+|---|---|
+| HEAD / yerel origin/main | Eşit; dfa095e |
+| Kritik dosyalar | 13/13 SHA-256, çalışma ağacı ve HEAD PASS |
+| Tarihsel baseline'lar | 5/5 değişmedi: a516c43, 1d7f881, 4d28f63, dd261a9, 5bba6dc |
+| Dosya yolları | HEAD ve erişilebilir yerel ref geçmişinde 256 benzersiz yol, 0 görüntü/arşiv/belge adayı |
+| NPZ | 20 validation, 30 test; türetilmiş tahmin haritaları; öğretim elemanı kabulü bekliyor |
+| Notebook | 39 hücre, 19 kod, gömülü çıktı/attachment yok |
+| README | 2774 satır, §18.3 8/8; 59 modül komutu, eksik giriş noktası yok |
+| Özel PDF | SHA-256 `588711e6afa849b13873e6b4621630132ea0315fd100c48fbbb8a5b6d0349c32` PASS |
+| Otomatik denetim | `AUTOMATED AUDIT: PASS | failures: 0` |
+
+Kanıt, öğrencinin yerel terminal çıktıları ve paylaşılan tam README ile özel PDF arşivine dayanır. İlk iki PDF aktarımında farklı dosya baytları nedeniyle hash kontrolü başarısız oldu; orijinal PDF ZIP ile aktarıldı, beklenen hash değiştirilmeden son yerel denetim PASS oldu. Otomatik denetim yeni tahmin üretmedi ve veri setini okumadı. Yol taraması içerik türlerinin tamamını kanıtlamaz; yerel origin/main eşitliği uzak sunucunun anlık erişim yetkilerini kanıtlamaz.
+
+**Son açık doğrulamalar:** REQ-028 (bireysel çalışma ve varsa dersin yapay zeka kullanımı kuralları), DEL-10 (tam tarihsel yeniden yürütme), DEL-12 (türetilmiş NPZ kabulü), DEL-15 (öğretim elemanı erişimi). REQ-029/DEL-08 aynı isimlendirme sapmasının iki kaydıdır; tamamlayıcı test sonrası development deneylerinin kabulü de garanti edilmez. Bu koşullar otomatik PASS ile kapatılmaz. Araştırma sürecinde yapay zeka desteği kullanılmıştır; öğrenci ders kurallarını kontrol etmeli, desteği gerektiği şekilde açıklamalı ve çalışmayı bizzat savunabilmelidir. Teslim henüz gerçekleştirilmedi; Commit 18 dokümantasyon push'u ve özel ders teslimi öğrencinin sorumluluğundadır.
