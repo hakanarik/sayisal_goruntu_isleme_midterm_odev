@@ -2240,3 +2240,118 @@ Zaman ölçümleri yeni çalıştırmalarda farklılaşabileceğinden kilitli va
 ### 11.10. Bağımsız test erişim kapısı
 
 CP-004 ve baseline dışında yeni test adayı seçilmeyecektir. Commit 12'de yalnızca seçilmiş 15 Sequence 02 ham görüntüsünde iki algoritmanın tahminleri oluşturulacak (30 instance haritası), hash'leri saklanacak ve ayrı Git commit ile kilitlenecektir. Bu commit doğrulanmadan test TRA referansları okunmayacaktır. Commit 13'te saklanan tahminler değerlendirilecek; test sonuçlarına göre algoritma parametreleri değiştirilmeyecektir. Test performansı henüz bilinmemektedir. Küçük ve zamansal olarak ilişkili örneklem nedeniyle sonuçlar veri seti kapsamıyla sınırlı yorumlanacaktır.
+
+## Commit 12 — Independent Test Prediction and Artifact Freeze
+
+### 12.1. Amaç ve deney protokolü
+
+Commit 11 (`a516c439ab745ec14884ed512f8aaebd6940e72d`) ile sabitlenen CP-004 pipeline'ı ve Commit 05'te tanımlanan orijinal baseline, bağımsız Sequence 02 test görüntülerinde referans erişimi olmadan çalıştırılmıştır. Bu aşama yalnızca tahmin üretimi ve deney kanıtlarının sabitlenmesidir; test performansı değerlendirilmemiştir.
+
+- Seed: 31426; veri seçimi ve aday registry değişmemiştir.
+- Test görüntüleri: Sequence 02, 15 kare; üç blok (008–012, 059–063, 071–075), her blokta beş kare.
+- Baseline: orijinal `run_baseline()` (Otsu + 8-connected components).
+- Final: `predict_candidate(raw, "CP-004")`; FL-015 → TR-007 → TH-004 → hysteresis → WR-002 → MO-003 → GF-005 → WS-007 → AR-012 → instance counting.
+- Yeni parametre taraması, yeni aday seçimi, test referans erişimi ve referansa dayalı değerlendirme yapılmamıştır.
+
+### 12.2. Kilitlenmiş algoritma ve çalışma güvenliği
+
+`src/test_prediction_generation.py`, mevcut baseline ve ortak aday motorunu yeniden implement etmeden çağırır. Tahmin üretimi için HEAD'in Commit 11 olması, takip edilen çalışma ağacı ve index'in temiz olması, nihai seçim kaydının ve 53 mevcut kaynak dosyasının SHA-256 değerlerinin korunması gerekir. Validation paketi, geçmiş baseline kontrolü ve kayıtlı deney girdileri doğrulanır. Yeni modülün hash'i de test provenance kaydına eklenir (54 kaynak kaydı).
+
+Development preflight, Sequence 01 `t011.tif` üzerinde her iki algoritmayı üçer kez çalıştırmıştır. Baseline 1.033 nesne, 24.420 foreground pikseli ve Otsu eşiği 34 ile geçmiş kaydı; CP-004 23 nesne ve önceki instance hash'i ile development replay kaydını korumuştur. Preflight test görüntüsü veya referans okumamıştır.
+
+Her test görüntüsünde iki algoritma üçer kez çalıştırılmıştır. İlk çalıştırmanın instance etiketleri kopyalanarak sonraki tekrarlarla karşılaştırılmıştır. Girdi piksel bütünlüğü, etiket tipi/şekli, benzersiz pozitif etiket sayısı, fallback kayıtları ve baseline eşik değerinin tutarlılığı kontrol edilmiştir. Başarısız bir kontrol işlemi durdurur. Paket geçici dizinde oluşturulur, doğrulanır ve tamamlandığında nihai dizine taşınır; mevcut paketin üzerine yazılmaz.
+
+Bu kontroller deney protokolünü destekleyen yazılım kontrolleridir; işletim sistemi düzeyinde veri erişim yasağı veya geçmişteki tüm erişimlerin bağımsız ispatı değildir.
+
+### 12.3. Tahmin ve zaman ölçümü protokolü
+
+- 15 görüntü × 2 algoritma = 30 kalıcı instance haritası.
+- 15 görüntü × 2 algoritma × 3 tekrar = 90 zaman ölçümü.
+- Sequence 01 development görüntüsünde algoritma başına bir warm-up (toplam 2); test zaman ölçümlerine dahil değildir.
+- Algoritma sırası seçilen karelerin indeksine göre dönüşümlü değiştirilir.
+- `perf_counter_ns()` ile `predict_method()` çağrısı ölçülür; algoritma ve wrapper işlemleri dahil, dosya I/O, tekrarlar arası doğrulama ve referans değerlendirmesi hariçtir. Ortak önbellek kullanılmaz.
+- Üç tekrarın tamamında instance etiketleri eşittir (30/30). Her iki yöntemde fallback gözlemi 0'dır.
+
+### 12.4. Referansla karşılaştırılmamış tahmin sayıları
+
+| Test karesi | Baseline | CP-004 |
+|---|---:|---:|
+| t008 | 1605 | 23 |
+| t009 | 1546 | 24 |
+| t010 | 1642 | 26 |
+| t011 | 1585 | 23 |
+| t012 | 1624 | 23 |
+| t059 | 2217 | 32 |
+| t060 | 2081 | 32 |
+| t061 | 2098 | 32 |
+| t062 | 2124 | 33 |
+| t063 | 2124 | 30 |
+| t071 | 2067 | 31 |
+| t072 | 2024 | 32 |
+| t073 | 2123 | 29 |
+| t074 | 2183 | 29 |
+| t075 | 2189 | 32 |
+| Toplam | 29232 | 431 |
+| Ortalama | 1948,80 | 28,73 |
+
+Bunlar yalnızca tahmin edilen instance sayılarıdır; gerçek hücre sayıları, TP/FP/FN, MAE, RMSE ve Marker F1 bu aşamada hesaplanmamıştır. Tahmin sayılarının birbirinden farklı olması tek başına doğruluk kanıtı değildir. Test tahminlerinden hareketle parametreler değiştirilmemiştir.
+
+### 12.5. İşlem süresi
+
+| Metrik | Baseline | CP-004 |
+|---|---:|---:|
+| Ölçüm sayısı | 45 | 45 |
+| Ortalama (ms) | 2,241466 | 376,793803 |
+| Minimum (ms) | 1,991084 | 347,512125 |
+| Maksimum (ms) | 3,483666 | 429,440000 |
+
+CP-004 ortalama süre bakımından baseline'ın yaklaşık 168,1 katıdır. Bu süreler yerel macOS/ARM64 ortamında ölçülmüş, başka donanımlara genellenmemiştir. Yeni ölçümlerin aynı nanosaniye değerlerini üretmesi beklenmez. Mevcut deney kanıtları yeniden üretilerek üzerine yazılmamalıdır.
+
+### 12.6. Tahmin paketi ve SHA-256 bütünlüğü
+
+`outputs/test_predictions/` toplam 33 dosya içerir:
+
+| Dosya | Kapsam |
+|---|---|
+| `manifest.csv` | 30 tahmin kaydı |
+| `timings.csv` | 90 zaman kaydı |
+| `provenance.json` | Deney kapsamı, ortam, kaynak ve girdi hash'leri |
+| `t{frame}_{method}.npz` | 30 adet 1024 × 1024 int32 instance haritası; `labels` üyesi |
+
+Manifest, tahmin ve foreground piksel sayısı, boyut, fallback, baseline eşiği, ham görüntü piksel hash'i, instance label hash'i ve NPZ dosya hash'ini içerir. Zaman kayıtları tahmin hash'lerine bağlıdır. Provenance, manifest ve timing dosyalarının hash'lerini de içerir. Orijinal ham görüntüler ve TRA referansları Git'e dahil edilmez; tahmin paketi deney kanıtı olarak takip edilir.
+
+| Dosya | SHA-256 |
+|---|---|
+| `selected_frames.csv` | `8a19b7dbbf5fe25bfbc88440e9f7cabcb42fcf99760ab853d47d8b9aef8d3c7a` |
+| `candidate_registry.json` | `6ad2c2b38bc696bfd2a47b4521c0847bc24196a91487dfcd562a39f460456d70` |
+| `final_pipeline.json` | `9c7fac8ec618294bd342360672de05108dd6569d9c391a37fd9233fa2f9528b9` |
+| `outputs/validation_predictions/provenance.json` | `8b7d1eeef293aa6fe4c4b446775089e58755fc35875b2cc0f66a7b6b4208fb97` |
+| `outputs/test_predictions/provenance.json` | `c4ef2273712d8b1cfda709e02f06b4d5f58962c8c4f8de0f0e3c9e7de98119d3` |
+| Test `manifest.csv` | `5e9c91610a3f8036fe9394d21e1196d8c24f0a2508e61b2736858640c4dc7841` |
+| Test `timings.csv` | `8ee1a02b456862fc9058a2e542440a913d000869db58dfe3d0a87efa5aa9e936` |
+| `src/test_prediction_generation.py` | `2457b7052d183594ce798f22bba044add1755b4c1d79bf50aa0d1872f8bd320c` |
+
+### 12.7. Otomatik testler ve tekrar doğrulama
+
+`tests/test_independent_test_predictions.py`: 58 yeni test, tamamı başarılı (1,63 s), yeni uyarı yok. Test kapsamı: giriş doğrulama, deterministik çıktı, girdi mutasyonu, dosya ve kayıt bütünlüğü, yeniden hash'lenmiş tutarsız içeriklerin reddi, gerçek test paketi, Git freeze ve check-only sırasında görüntü erişiminin engellenmesi.
+
+Tam regresyon: 551 başarılı, 91 bilinen uyarı (13,48 s). Önceki paketlerdeki 84 + 7 scikit-image/NumPy `DeprecationWarning` devam etmektedir; bağımlılıklar değiştirilmemiş ve uyarılar bastırılmamıştır. `pip check` başarılıdır.
+
+Deney ortamı (provenance ve terminal kayıtları): Python 3.14.6, pytest 9.2.0, NumPy 2.5.5, pandas 3.1.1, scipy 1.18.1, scikit-image 0.26.0, tifffile 2026.11.16; macOS ARM64.
+
+Mevcut paketin görüntü ve referans okumadan doğrulanması:
+
+```bash
+python -m src.final_pipeline_selection --check-only
+python -m src.test_prediction_generation --check-only
+python -m pytest tests/ -q
+python -m pip check
+```
+
+Tahmin üretme komutu (`python -m src.test_prediction_generation`) tamamlanmış pakette yeniden çalıştırılmamalıdır. Commit kapsamı: 33 tahmin paketi dosyası, 1 kaynak modülü, 1 test dosyası ve README değişikliği (36 dosya).
+
+### 12.8. Commit 13 — Test referans erişim kapısı
+
+Bu tahmin paketi ayrı bir Git commit ile sabitlenip push ve çalışma ağacı bütünlüğü doğrulanmadan test TRA referanslarının içeriği okunmayacaktır. Commit 13, sabitlenmiş 30 haritayı kullanarak 15 test görüntüsünün referanslarıyla iki yöntemi karşılaştıracaktır. Yeni segmentasyon, aday seçimi veya parametre ayarlaması yapılmayacaktır.
+
+Birincil performans ölçütü MAE; destekleyici ölçütler RMSE, bias, exact-count accuracy, marker precision/recall/F1 ve işlem süresidir. TRA marker eşleştirmesi tam hücre sınırı segmentasyon başarısı veya gerçek Dice/IoU olarak yorumlanmayacaktır. Test kümesi tek bir sekans ve zamansal olarak ilişkili üç bloktan oluştuğu için geniş biyolojik genelleme veya bağımsız örneklem iddiası yapılmayacaktır.
