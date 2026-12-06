@@ -1,11 +1,11 @@
 # Ödev gereksinimleri – uygulama – kanıt – teslim matrisi
 
-**Proje:** Klasik görüntü işleme yöntemleriyle mikroskobik görüntülerde hücre segmentasyonu, sayımı ve zamansal analizi  
-**Denetim tarihi:** 6 Aralık 2026  
-**Denetim baseline'ı:** `4d28f63` (Commit 13); algoritma kilidi `a516c43`; tahmin kilidi `1d7f881`  
-**Normatif kaynak:** `Goruntu_Isleme_Yuksek_Lisans_Midterm_Odevi.docx`, Bölüm 1–21.  
+**Proje:** Klasik görüntü işleme yöntemleriyle mikroskobik görüntülerde hücre segmentasyonu, sayımı ve zamansal analizi
+**Denetim tarihi:** 6 Aralık 2026
+**Denetim baseline'ı:** `4d28f63` (Commit 13); algoritma kilidi `a516c43`; tahmin kilidi `1d7f881`
+**Normatif kaynak:** `Goruntu_Isleme_Yuksek_Lisans_Midterm_Odevi.docx`, Bölüm 1–21.
 **Kapsam:** Orijinal ödev metni, paylaşılan deney CSV'leri, mevcut kaynak modülleri, görseller ve yerel terminal kayıtları. Commit 14 yerel dosya envanteri, anahtar sözcük taraması, requirements içeriği ve README başlangıcı incelendi. Depo denetimi tamamlandı; bu belge nihai teslim uygunluk onayı değildir. Tam fiziksel Git ağacı, bütün README metni ve temiz kurulum bu ortamda bağımsız olarak sınanmadı.
-**Revizyon:** 2 — yerel depo kanıtları işlendi; açık teslim işleri korunmuştur.
+**Revizyon:** 3 — Commit 15 adım 1–4 yerel kanıtları işlendi. Yeni otomatik test paketi ve commit kapanışı henüz bekliyor.
 
 ## Durum anahtarı
 
@@ -17,7 +17,7 @@
 
 Dosya adları proje köküne göre yazılmıştır. Deney CSV'leri `outputs/` altındadır; görsellerin Git dışında üretilmesi amaçlanmıştır. Bu belge bir denetim kaydıdır; hocanın vereceği notu öngörmez.
 
-**Revizyon 2 durum dağılımı:** 26 KANITLI, 18 RAPOR, 12 AÇIK, 7 DOĞRULA, 2 SAPMA; toplam 65. Bu sayılar teslim notu veya tamamlanma yüzdesi değildir.
+**Revizyon 3 durum dağılımı:** 30 KANITLI, 18 RAPOR, 8 AÇIK, 7 DOĞRULA, 2 SAPMA; toplam 65. Bu sayılar teslim notu veya tamamlanma yüzdesi değildir.
 
 ## A. Araştırma, deneyler ve bilimsel protokol
 
@@ -36,19 +36,19 @@ Dosya adları proje köküne göre yazılmıştır. Deney CSV'leri `outputs/` al
 | REQ-011 | 6 | En az 3 yoğunluk konfigürasyonu, identity dahil | `transformation_combined_analysis.csv`: 13 konfigürasyon × 10 kare; gamma, log, stretch, HE, CLAHE, negative, identity | KANITLI | Tablo 2 ve Şekil 2; yöntem ve parametre gerekçesi. Histogram matching isteğe bağlı, zorunlu değil. |
 | REQ-012 | 6.1–4 | Önce/sonra, histogramlar, segmentasyon etkisi | `t011_transformations`, histogram/preprocessing görselleri, transformation CSV'leri | RAPOR | Aynı dev görüntüsünde karşılaştırma; yöntem parametreleri başlıklarda. Her deneyin kayıtları erişilebilir. |
 | REQ-013 | 7.1–2, 7.4 | Gaussian ≥2 kernel, median/alternatif, identity | `filter_segmentation_summary.csv`: 16 konfigürasyon; Gaussian 3/5/9, median 3/5/9, mean, bilateral, NLM | KANITLI | Kernel ve kenar/gürültü etkisini Tablo 2 ve tartışmada sun. |
-| REQ-014 | 7.3 | Konvolüsyon temelli en az bir keskinleştirme | Mevcut 16 filtre konfigürasyonunda keskinleştirme yok; yerel `git grep` de ilgili anahtar sözcüklerle sonuç vermedi. Laplacian varyansı yalnızca kalite ölçümüdür. | AÇIK | Commit 15: SH-001 ve orijinal Otsu kontrolü, yalnızca 10 dev kare; sabit 3×3 kernel, kontrollü karşılaştırma ve görsel. Test sonrası tamamlayıcı olarak etiketle. |
-| REQ-015 | 8.1 | Sabit eşikleme (fixed thresholding) | `src/thresholds.py` TH-000–008 ve `threshold_mask_summary.csv` otomatik eşikler; yerel `git grep` sabit eşik terimleri için sonuç vermedi. | AÇIK | Commit 15: FT-001–004, ham uint8 üzerinde T=16,32,64,128; yalnızca 10 dev kare; ortak 8-bağlı bileşen sayımı. Final seçimi değişmez. |
+| REQ-014 | 7.3 | Konvolüsyon temelli en az bir keskinleştirme | SH-001, 3×3 Laplacian tabanlı kernel; signed int32, mirror, clip; 10 dev kare, MAE 3358,1, F1 0,001176; `src/supplementary_method_experiments.py`, `outputs/supplementary_method_results.csv` ve özet/görseller | KANITLI | Test sonrası tamamlayıcı deney olarak raporla; final seçimine dahil edilmedi. Öğretim elemanının zamanlama kabulü garanti değildir. |
+| REQ-015 | 8.1 | Sabit eşikleme (fixed thresholding) | FT-001–004, ham uint8 üzerinde I > 16/32/64/128; 8-bağlı bileşen sayımı; her biri 10 dev kare; `outputs/supplementary_method_results.csv` ve özet | KANITLI | Test sonrası tamamlayıcı deney olarak raporla; T128 MAE 276,7 fakat F1=0. Final seçimi değişmedi. |
 | REQ-016 | 8.2–3 | Otsu, adaptif/diğer klasik yöntem, ≥3 konfigürasyon | Otsu, multi-Otsu, otsu_ratio, Li-Otsu, percentiles, background statistics, nested Otsu, hysteresis, watershed; `threshold_mask_summary.csv` | KANITLI | Adaptif global çift eşik, yerel adaptif eşik olarak yanlış tanımlanmaz. REQ-015 ayrı zorunluluktur. |
 | REQ-017 | 9 | Erosion, dilation, opening, closing, ≥2 boyut ve sıralar | `src/morphology.py` MO-001–012; r=1,2,4; MO-014/015 opening-closing/closing-opening; `morphology_geometry_summary.csv` | KANITLI | Temsilî morfoloji sonuçları ve sıra/kernel etkisi. |
 | REQ-018 | 9 | Temas eden hücrelerin ayrıştırılması | WS-007; `adaptive_watershed_results.csv`, `adaptive_watershed_parent_decisions.csv`; dört ek dev TP | KANITLI | Watershed çalışma mantığı ve örnek dev çıktısı. |
-| REQ-019 | 10.1–5 | ≥10 kontrollü konfigürasyon, ≥3 tam pipeline, tüm dev kareleri, parametre/sıra | 388 filtre-dönüşüm zinciri; 1.436 eksiksiz morfoloji/geometri kombinasyonu; dört CP × 10 replay; registry ve CSV'ler | KANITLI | `experiments.csv` teslim indeksi ve en az 10 temsilî deney tablosu. Abstention içeren deneyler tam uygulanmış gibi gösterilmez. |
+| REQ-019 | 10.1–5 | ≥10 kontrollü konfigürasyon, ≥3 tam pipeline, tüm dev kareleri, parametre/sıra | 388 filtre-dönüşüm zinciri; 1.436 eksiksiz morfoloji/geometri kombinasyonu; dört CP × 10 replay; registry ve CSV'ler | KANITLI | `experiments.csv` teslim indeksi hazır; en az 10 temsilî deney tablosu hazırlanacak. Abstention içeren deneyler tam uygulanmış gibi gösterilmez. |
 | REQ-020 | 10.6 | Tüm dev görüntülerini görsel inceleme, temsilî rapor | Development montajları, hata/işlem görselleri mevcut | DOĞRULA | Yerel dev montajında 10/10 kare bulunduğunu doğrula; rapora seçili örnekler. |
-| REQ-021 | 11 | ≥3 aday × 5 validation, MAE/RMSE/süre | Dört aday × 5 kare, 20 tahmin, 60 zaman ölçümü; `candidate_validation_results.csv`, `candidate_validation_summary.csv` | KANITLI | Kökte `validation_results.csv` ve Tablo 3. |
+| REQ-021 | 11 | ≥3 aday × 5 validation, MAE/RMSE/süre | Dört aday × 5 kare, 20 tahmin, 60 zaman ölçümü; `candidate_validation_results.csv`, `candidate_validation_summary.csv` | KANITLI | Kökte `validation_results.csv` hazır; Tablo 3 hazırlanacak. |
 | REQ-022 | 11 | En düşük MAE ile seçim; eşitlikte RMSE/süre/karmaşıklık | CP-004 MAE 1,00; CP-001 1,20; CP-003 1,40; CP-002 1,80; `final_pipeline.json`, `a516c43` | KANITLI | CP-003 F1 lideri olsa da MAE kuralı değişmez. |
 | REQ-023 | 12.1–4 | Nihai parametreler ve baseline sabit; 15×2 tahmin | `final_pipeline.json`, 53 kaynak hash'i, `outputs/test_predictions/` 33 dosya ve `1d7f881` | KANITLI | Parametrelerin tamamı ID'lerle sınırlı bırakılmadan rapor/eklerde açılır. |
 | REQ-024 | 13 | 15 test karesinin zorunlu MAE, RMSE, bias, exact-count, süre | `test_results.csv`, `independent_test_summary.csv`; MAE 0,9333, RMSE 1,1547, bias +0,6667, exact %26,67, süre 376,794 ms | KANITLI | Tablo 4 ve 5; marker F1 destekleyici metrik. |
 | REQ-025 | 14 | Üç ayrı blok, üç seri aynı grafikte, değişim ve ani hatalar | `independent_test_temporal_transitions.csv` (24 kayıt), `independent_test_temporal_summary.csv` (8 kayıt), 3 blok grafiği | KANITLI | Şekil 5 (a–c); 12 ardışık geçiş; delta MAE 1,0833. |
-| REQ-026 | 15 | 9 tartışma sorusu, nicel + görsel kanıt | Commit 06–13 deneyleri ve nihai karşılaştırmalar; eksik zorunlu deneyler REQ-014/015 | RAPOR | Dokuz sorunun tamamı raporda kanıtla yanıtlanır. |
+| REQ-026 | 15 | 9 tartışma sorusu, nicel + görsel kanıt | Commit 06–13 deneyleri ve nihai karşılaştırmalar; test sonrası tamamlayıcı deneyler REQ-014/015 | RAPOR | Dokuz sorunun tamamı raporda kanıtla yanıtlanır. |
 | REQ-027 | 20.4–5, 20.9–10 | Deneysel gerekçe, kodla metrik, tekrarlanabilirlik | 618 yerel test; 10 check-only, 16 kritik hash; 4d28f63 temiz/push | KANITLI | Teslim notebook ve rapor üzerinden uçtan uca doğrulama. 91 bilinen bağımlılık uyarısı açıklanır. |
 | REQ-028 | 20.1 | Bireysel çalışma | Ödevin bireysel teslim koşulu | DOĞRULA | Öğrenci çalışmayı ve yöntemleri bizzat açıklayabilmeli; varsa dersin AI kullanım kurallarına uygun davranmalı. |
 | REQ-029 | 12.5–6, 18.4 | `test_predictions_locked.csv` adıyla test referansları öncesinde kayıt ve ayrı commit | `1d7f881` içinde `outputs/test_predictions/manifest.csv`; kökteki birebir alias `4d28f63` içinde. İki dosya SHA-256 `5e9c91610a3f8036fe9394d21e1196d8c24f0a2508e61b2736858640c4dc7841` | SAPMA | İçerik önceden kilitli, zorunlu dosya adı geç oluşturulmuş. README/raporda dürüstçe açıkla; geçmişi değiştirme. Hocanın biçimsel kabulü garanti değildir. |
@@ -62,13 +62,13 @@ Yaklaşık **6–8 sayfa** ana metin; kaynakça ve ekler bu sınıra dahil deği
 | REP-01 | 16.1 Giriş ve problem tanımı | Problem, klasik yöntemler, amaç/kapsam | RAPOR |
 | REP-02 | 16.2 Veri seti ve deney tasarımı | Inventory, seed, 30 kare, TRA sayım kuralı | RAPOR |
 | REP-03 | 16.3 Yöntem ve pipeline | Baseline, dört aday, nihai konfigürasyon | RAPOR |
-| REP-04 | 16.4 Kontrollü deneyler ve parametre analizi | Deney kayıtları; REQ-014/015 açık | RAPOR |
+| REP-04 | 16.4 Kontrollü deneyler ve parametre analizi | Deney kayıtları; REQ-014/015 tamamlayıcı deneyler dahil | RAPOR |
 | REP-05 | 16.5 Validation ve seçim | 4 aday, 20 kayıt, MAE/RMSE/süre | RAPOR |
 | REP-06 | 16.6 Test sonuçları | 15 kare, zorunlu metrikler, örnekler, üç blok | RAPOR |
 | REP-07 | 16.7 Tartışma ve sonuç | 9 soru, sınırlamalar, hata analizi | RAPOR |
 | REP-08 | 16.8 Kaynakça | CTC veri seti, algoritmalar ve kullanılan bilimsel kaynaklar | AÇIK |
 | TAB-01 | Tablo 1: seçilen görüntüler/gruplar | `selected_frames.csv` | RAPOR |
-| TAB-02 | Tablo 2: ≥10 deney, yöntem/parametre/MAE | `experiments.csv` hazırlanacak, asıl CSV'lere dayalı | RAPOR |
+| TAB-02 | Tablo 2: ≥10 deney, yöntem/parametre/MAE | `experiments.csv` hazır; temsilî ≥10 kontrollü konfigürasyon rapora seçilecek | RAPOR |
 | TAB-03 | Tablo 3: ≥3 adayın validation performansı | Dört adayın doğrulanmış özeti | RAPOR |
 | TAB-04 | Tablo 4: 15 test karesi, GT/baseline/final ve mutlak hatalar | `test_results.csv` | RAPOR |
 | TAB-05 | Tablo 5: baseline/final test özet metrikleri | `independent_test_summary.csv` | RAPOR |
@@ -90,8 +90,8 @@ FIG-04 için gerekirse yalnızca development t011 üzerinde sabit CP-004 aşamal
 | DEL-02 | requirements.txt, sürümler | Yerel `pip check` PASS. `requirements.txt` içeriği incelendi; tüm paketler sabit sürümlü, Jupyter/ipykernel, imagecodecs, NumPy, SciPy, scikit-image ve OpenCV mevcut. Tam macOS ortam dökümü ve appnope dahil. | DOĞRULA | Commit 16: Python 3.14.6 ile temiz kurulum ve notebook çalışması; macOS özgü paketlerin taşınabilirlik etkisini değerlendir, kilitli deney ortamını değiştirme. |
 | DEL-03 | main.ipynb | Yerel `git ls-files` envanterinde .ipynb yok. | AÇIK | Jupyter'da çalışır; deney aşamalarını, sabit sonuçları ve güvenli yeniden üretme akışını gösterir; gömülü veri görüntüsü yok. |
 | DEL-04 | selected_frames.csv | Sabit hash ve Git kaydı | KANITLI | Korunur. |
-| DEL-05 | experiments.csv | Ayrıntılı deney CSV'leri var; yerel envanterde kök `experiments.csv` yok. | AÇIK | Gerçek kayıtlarla yöntem/sıra/parametre/MAE; kaynak referansı, tam/eksik kapsama ve sonradan yapılan ek deney etiketi. |
-| DEL-06 | validation_results.csv | `outputs/candidate_validation_summary.csv` mevcut; yerel envanterde kök `validation_results.csv` yok. | AÇIK | Kökte 4 adayın MAE/RMSE/süre/seçim bilgisi; ayrıntılı 20 kayıtla tutarlı. |
+| DEL-05 | experiments.csv | Kökte üretildi: 5861 kayıt × 40 sütun, 57618 kaynak kare kaydı (100 retrospektif oracle kaydı dahil); SHA-256 `071be864b8ee3dc428ed52ece89027feb2746754b74603eccb97b09d404db446` yerel üretim ve check-only ile aynı. | KANITLI | Korunur; kayıt türleri, 28 kısmi konfigürasyon/84 abstention ve 10 oracle ayrı açıklanır. Tam CSV bu denetim ortamına yüklenmedi. |
+| DEL-06 | validation_results.csv | Kökte 4 aday × 44 sütun; 20 kare-aday kaydı ve 60 zaman ölçümüne dayalı; SHA-256 `05a08c95f4693d1842bdc299690bb07cf82fa98f461b6728035d104e530df452` bağımsız ve yerel üretimde aynı. | KANITLI | CP-004 ve tarihsel sıralama korunur; Tablo 3 hazırlanır. |
 | DEL-07 | final_pipeline.json | SHA-256 `9c7fac8ec618294bd342360672de05108dd6569d9c391a37fd9233fa2f9528b9` | KANITLI | Korunur. |
 | DEL-08 | test_predictions_locked.csv | Kökte mevcut, manifestle byte-identical | SAPMA | REQ-029'a bak. |
 | DEL-09 | test_results.csv | 15 kare + başlık; zorunlu sayım/hata sütunları | KANITLI | Korunur. |
@@ -116,7 +116,7 @@ FIG-04 için gerekirse yalnızca development t011 üzerinde sabit CP-004 aşamal
 
 Bu ağırlıklar öğretim elemanının rubriğidir; öğrenci notu hesaplanmamıştır.
 
-## E. Açık işlerin önerilen sırası
+## E. Commit 14 sırasında belirlenen iş sırası (tarihsel plan)
 
 1. Commit 14: Yerel depo kanıtları işlendi; eksik deneyler ve biçimsel sapmalar kayda alındı. Yalnızca bu denetim belgesi commit edilir.
 2. Commit 15: Eksik zorunlu deneyler için gerekirse yalnızca development üzerinde, test sonrası tamamlayıcı deney olarak etiketli ayrı modül ve kayıtlar; önceden sabit konfigürasyonlar. Nihai algoritma ve test çıktıları değişmez. `experiments.csv`, `validation_results.csv` teslim dosyaları.
@@ -126,7 +126,7 @@ Bu ağırlıklar öğretim elemanının rubriğidir; öğrenci notu hesaplanmam�
 
 Ek development deneyleri, ilk seçim sürecinin parçası gibi gösterilemez. Önceki test sonuçları değiştirilmez; ek deneyler validation veya test üzerinde aday olarak çalıştırılmaz. Öğretim elemanının sonradan eklenen deneyler hakkındaki kabulü bilinmemektedir.
 
-## F. Yerel depo denetimi — kapanış kaydı
+## F. Commit 14 yerel depo denetimi — tarihsel kapanış kaydı
 
 **Kanıt:** Kullanıcının Commit 13 sonrasında paylaştığı `git ls-files`, `git grep`, `cat requirements.txt`, `head -120 README.md`, `git log --all --oneline -- data/` ve `git status --short --branch` çıktıları.
 
@@ -140,7 +140,7 @@ Ek development deneyleri, ilk seçim sürecinin parçası gibi gösterilemez. Ö
 | Veri dağıtımı | data/ altında takip edilen dosya veya commit kaydı yok; TIFF/PNG/JPG/ZIP taraması mevcut ağaçta boş | 50 NPZ türetilmiş tahmin haritası mevcut; 18.5 kabulü açık. Diğer geçmiş yolları bu komutlarla bütünüyle taranmadı. |
 | Akademik çalışma | Bireysel ödev | Öğrencinin kendi yöntem ve bulgularını açıklayabilmesi ve dersin AI kullanım kurallarına uyması gerekir. |
 
-### F.1. Commit 15 için önerilen sabit tamamlayıcı deney protokolü
+### F.1. Commit 15 için önerilmiş sabit tamamlayıcı deney protokolü (tarihsel kayıt)
 
 Bu plan Commit 14'te belgelenir; deney henüz uygulanmış değildir. Kullanılacak görüntüler sabit development listesindeki 10 Sequence 01 karesidir. Validation/test görüntüleri ve referansları okunmaz. Orijinal baseline kontrolü değiştirilmeden tekrar çalıştırılır; geçmiş sayım ve eşik kayıtlarıyla karşılaştırılır.
 
@@ -155,6 +155,23 @@ Bu plan Commit 14'te belgelenir; deney henüz uygulanmış değildir. Kullanıla
 
 Keskinleştirme işaretli veya kayan noktalı aritmetik ile hesaplanır; sonuç [0,255] aralığına kırpılır, uint8'e dönüştürülür. Sınır kuralı yansıtmalı olacak ve uygulamada açıkça kaydedilecektir. Tüm yöntemlerde ortak 8-bağlı bileşen sayımı, aynı TRA marker eşleştirme ölçütü ve aynı development görüntüleri kullanılacaktır. 6×10 = 60 kayıt (10 kontrol, 50 yeni yöntem kaydı); sayım, hata, MAE/RMSE ve destekleyici marker metrikleri üretilecektir. Parametreler test sonuçlarına göre değiştirilmez. Önerilen bu değerler yeni seçim adayı değildir. Ek deneylerin tamamı `post_test_supplementary` olarak işaretlenir. CP-004, validation seçimi, orijinal deney çıktıları ve kilitli test tahminleri değiştirilmeyecektir.
 
-### F.2. Kapanış kararı
+### F.2. Commit 14 kapanış kararı (tarihsel kayıt)
 
 Denetim belgesi tamamlanmıştır, teslim henüz tamamlanmamıştır. İki zorunlu yöntem, üç kök teslim dosyası, README, rapor ve görseller için açık işler devam etmektedir. `test_predictions_locked.csv` isim sapması değişmeden açıklanır. 18.5 kapsamında NPZ kabulü ve öğretim elemanının test sonrası tamamlayıcı deneyleri kabulü bu denetimle garanti edilemez.
+
+## G. Commit 15 adım 1–4 — güncel kanıt ve kalan işler
+
+Commit 14 `a064b86` ile denetim belgesi push edildi. Commit 15 yerel kayıtları: smoke, check-only ve preflight başarılı; 10 development görüntüsünde 6 yöntem × 10 = 60 kayıt; 6 özet; 2 görsel. Baseline 10/10 geçmiş kontrollerle uyumlu. Yeni validation/test görüntüsü veya referansı okunmadı; CP-004 seçimi değişmedi. Tamamlayıcı kayıtların gerçek faz etiketi `post_test_supplementary_development`, seçim uygunluğu `False`.
+
+| Dosya | SHA-256 |
+|---|---|
+| `outputs/supplementary_method_results.csv` | `661127aa8693db47c8e0d53bf056e59d4fce5584a701514c183f28c51872c40d` |
+| `outputs/supplementary_method_summary.csv` | `2af534c3a428447034617e959e1ae6959f1ff4ecf55be1d145e993dad3d0f7b7` |
+| `experiments.csv` | `071be864b8ee3dc428ed52ece89027feb2746754b74603eccb97b09d404db446` |
+| `validation_results.csv` | `05a08c95f4693d1842bdc299690bb07cf82fa98f461b6728035d104e530df452` |
+
+İlk iki CSV doğrudan incelenip özet metrikler doğrulandı; validation export bağımsız üretimle hash eşleşmesi gösterdi. `experiments.csv` kapsamı ve hash kontrolü kullanıcının yerel terminal çıktısına dayanıyor; tam dosyanın bu ortamda bağımsız incelemesi henüz yapılmadı. 5861 kayıt benzersiz algoritma sayısı değildir. 57618 kaynak kare kaydı 100 retrospektif oracle kaydını da içerir.
+
+Commit 15 adım 4 sonunda 618/618 mevcut test ve pip check başarılı; 91 bilinen uyarı değişmedi. Yeni `tests/test_submission_exports.py` paketinde bağımsız ortamda 43 test başarılı, tam yerel depo gerektiren 6 test henüz bekliyor. Bu kayıt commit/push onayı değildir.
+
+Kalan kapsam: Commit 15 test ve README kapanışı; Commit 16 notebook, README, temiz kurulum ve yeniden üretilebilirlik; Commit 17 rapor, şekiller ve kaynakça; Commit 18 nihai teslim. REQ-029/DEL-08 isim sapması ve DEL-12 NPZ kabulü değişmedi; test sonrası deneylerin öğretim elemanı tarafından kabulü de açık kalır.

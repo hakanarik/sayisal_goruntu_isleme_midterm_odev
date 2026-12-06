@@ -2526,3 +2526,118 @@ Mevcut sonuç CSV'leri farklı içerikle değiştirilmez. Grafikler tekrar üret
 ### 13.10. Sonraki aşama — Teslim gereksinimleri
 
 Algoritmik araştırma ve bağımsız test değerlendirmesi tamamlanmıştır. Sonraki aşamada orijinal ödev dokümanına göre gereksinim–uygulama–kanıt–teslim matrisi oluşturulacak, `experiments.csv` ve `validation_results.csv` teslim biçimleri, `main.ipynb`, bağımlılık/README talimatları, teknik rapor ve nihai teslim kapsamı denetlenecektir. Bu işlemler sabit algoritmayı, seçim kararını veya test tahminlerini değiştirmeyecektir.
+
+## Commit 15 — Supplementary Experiments and Submission CSVs
+
+### 15.1. Amaç ve deney protokolü
+
+Commit 14 (`a064b86`) uygunluk denetiminde belirlenen iki zorunlu yöntem karşılaştırması (konvolüsyon temelli keskinleştirme ve sabit eşikleme) tamamlanmıştır. Bu deneyler bağımsız test değerlendirmesinden (`4d28f63`) sonra gerçekleştirilmiştir; ilk aday seçim sürecinin parçası değildir. Yalnızca Sequence 01 development grubundaki 10 sabit kare kullanılmıştır (seed 31426). Yeni validation veya test görüntüsü/referansı okunmamış, CP-004 seçimi ve kilitli tahminler değiştirilmemiştir.
+
+Tamamlayıcı deney kayıtlarında `experiment_phase=post_test_supplementary_development` ve `eligible_for_final_selection=False` alanları yer alır. Sonradan yapılan bu deneylerin öğretim elemanı tarafından kabulü garanti edilmez; zamanlama açıkça raporlanmalıdır.
+
+### 15.2. Tamamlayıcı yöntemler
+
+Ortak sayım yaklaşımı 8-bağlı bileşen etiketlemesidir. BASELINE orijinal Otsu yöntemini kullanır. SH-001, ham uint8 görüntüye aşağıdaki konvolüsyon kernel'ini uygular, ardından aynı Otsu baseline ile sayım yapar:
+
+```text
+ 0 -1  0
+-1  5 -1
+ 0 -1  0
+```
+
+Konvolüsyon `scipy.ndimage.convolve`, int32 ara hesaplama, `mirror` sınır modu, [0,255] kırpma ve uint8 dönüşümüyle uygulanır. FT-001–004 ham görüntüde sırasıyla `I > 16`, `I > 32`, `I > 64`, `I > 128` maskelerini kullanır. Eşikler görüntüye göre değişmez. Eşiğe eşit piksel background kabul edilir.
+
+Altı konfigürasyon × 10 development kare = 60 kayıt (10 tekrarlanan baseline kontrolü, 50 tamamlayıcı yöntem kaydı). Her konfigürasyon için 222 TRA referans gözlemi değerlendirilmiştir. Marker eşleşmesi, bir tahminin referans marker alanının %50'sinden fazlasını kapsaması ve birebir eşleştirme kuralına dayanır; gerçek hücre sınırı Dice metriği değildir.
+
+| Yöntem | Tahmin toplamı | TP | FP | FN | MAE | RMSE | Micro F1 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| BASELINE | 8294 | 100 | 8194 | 122 | 807.2 | 821.241864 | 0.023485 |
+| SH-001 | 33803 | 20 | 33783 | 202 | 3358.1 | 3373.855347 | 0.001176 |
+| FT-001 | 12018 | 163 | 11855 | 59 | 1179.6 | 1194.263288 | 0.026634 |
+| FT-002 | 8183 | 100 | 8083 | 122 | 796.1 | 807.791743 | 0.023795 |
+| FT-003 | 8717 | 20 | 8697 | 202 | 849.5 | 864.738515 | 0.004475 |
+| FT-004 | 2989 | 0 | 2989 | 222 | 276.7 | 279.106610 | 0.000000 |
+
+On baseline kontrolü tarihsel kayıtlarla eşleşmiştir. Keskinleştirme sonrası MAE artışı gürültünün güçlendirilmesiyle uyumludur; bu tek kernel deneyi bütün keskinleştirme yöntemlerinin başarısız olduğunu göstermez. FT-004 en düşük sayım MAE'sine rağmen hiçbir referansı eşleştirememiştir. T32'den T64'e geçişte tahmin toplamının artması, eşik yükseldikçe foreground alanı azalsa da bağlı bileşenlerin parçalanabileceğini gösterir. Tamamlayıcı yöntemler yeni nihai aday olarak kullanılmaz.
+
+### 15.3. Bütünleşik deney envanteri (`experiments.csv`)
+
+Kök dizindeki `experiments.csv`, mevcut development deney CSV'lerinden deterministik biçimde üretilir. Bir satır bir kaynak-yerel konfigürasyon kaydıdır; benzersiz algoritma veya bağımsız deney sayısı değildir. 40 sütun; yöntem, parametre JSON'u, kapsam, sayım/marker metrikleri, süre ölçüm kapsamı, seçim uygunluğu ve kaynak dosya/hash alanlarını içerir. Ölçülmemiş değerler boş kalır. Aşama süreleri tam pipeline sürelerinden ayrı tutulur.
+
+| Kayıt türü | Adet |
+|---|---:|
+| baseline | 1 |
+| control | 386 |
+| controlled_experiment | 4862 |
+| repeated_control | 461 |
+| pilot_subset | 124 |
+| diagnostic_replay | 6 |
+| sensitivity_only | 2 |
+| candidate_replay | 4 |
+| supplementary | 5 |
+| oracle_non_deployable | 10 |
+| Toplam | 5861 |
+
+18 deney ailesindeki 5851 konfigürasyon kaydına 10 retrospektif oracle kaydı eklenmiştir. Toplam 57618 kaynak kare kaydı, 100 oracle kaydını da kapsar; yeni segmentasyon sayısı olarak yorumlanmaz. Durum dağılımı: 5823 complete, 28 partial_abstention, 10 retrospective_only. Kısmi konfigürasyonlarda toplam 84 uygulanamayan kare kapsam dışında tutulur. Pilot çalışmalar iki development karesiyle sınırlıdır. Yalnızca dört tarihsel aday replay kaydı nihai seçim kapsamını temsil eder; oracle sonuçları deploy edilebilir yöntem değildir.
+
+### 15.4. Validation teslim dosyası (`validation_results.csv`)
+
+Kök dizindeki 44 sütunlu dosyada dört adayın sabitlenmiş sonuçları, konfigürasyonları, beş kareye ait ayrıntılar (JSON), 60 zaman ölçümünün özeti, seçim protokolü ve kaynak hash'leri bulunur. Kaynak `outputs/candidate_validation_results.csv` (20 kayıt) ve `outputs/candidate_validation_summary.csv` korunur. Yeniden tahmin veya yeniden seçim yapılmaz.
+
+| Sıra | Aday | MAE | RMSE | Ortalama ms | Micro F1 | Seçim |
+|---:|---|---:|---:|---:|---:|---|
+| 1 | CP-004 | 1.0 | 1.612452 | 357.580300 | 0.952790 | lowest_validation_mae |
+| 2 | CP-001 | 1.2 | 1.549193 | 166.599811 | 0.939130 | higher_validation_mae |
+| 3 | CP-003 | 1.4 | 1.483240 | 187.516239 | 0.960000 | higher_validation_mae |
+| 4 | CP-002 | 1.8 | 1.949359 | 132.657147 | 0.950673 | higher_validation_mae |
+
+CP-004 en düşük validation MAE nedeniyle seçilmiştir; CP-003'ün daha yüksek F1 ve daha düşük RMSE değerleri seçim kuralını değiştirmez.
+
+### 15.5. Kaynaklar, çıktılar ve bütünlük
+
+| Dosya | Görev |
+|---|---|
+| `src/supplementary_method_experiments.py` | Development kapsam koruması, keskinleştirme ve sabit eşikleme |
+| `src/export_experiments.py` | Kaynak deney tablolarından teslim indeksi |
+| `src/export_validation_results.py` | Sabit validation kayıtlarından teslim özeti |
+| `tests/test_submission_exports.py` | 49 otomatik test |
+| `outputs/supplementary_method_results.csv` | 60 kare-konfigürasyon kaydı |
+| `outputs/supplementary_method_summary.csv` | 6 konfigürasyon özeti |
+| `experiments.csv` | 5861 × 40 deney indeksi |
+| `validation_results.csv` | 4 × 44 aday özeti |
+| `assignment_compliance_matrix.md` | Revizyon 3; 65 gereksinim, adım 1–4 kanıtları |
+
+Yerelde üretilen `outputs/figures/supplementary_methods/t011_method_comparison.png` ve `supplementary_summary.png` Git dışında tutulur.
+
+| Dosya | SHA-256 |
+|---|---|
+| `experiments.csv` | `071be864b8ee3dc428ed52ece89027feb2746754b74603eccb97b09d404db446` |
+| `validation_results.csv` | `05a08c95f4693d1842bdc299690bb07cf82fa98f461b6728035d104e530df452` |
+| `outputs/supplementary_method_results.csv` | `661127aa8693db47c8e0d53bf056e59d4fce5584a701514c183f28c51872c40d` |
+| `outputs/supplementary_method_summary.csv` | `2af534c3a428447034617e959e1ae6959f1ff4ecf55be1d145e993dad3d0f7b7` |
+| `assignment_compliance_matrix.md` | `664770857bbe133b281273cf4e77d983c355af1ac732c4a44a4fecaed353f01f` |
+| `tests/test_submission_exports.py` | `efe99b6eaa9d01fb31505e8a157e41befb4890b49889e2633c335fc156baa70a` |
+
+### 15.6. Doğrulama ve yeniden üretilebilirlik
+
+Yerel ortamda 49 yeni testin tamamı (6.00 s) ve tam 667 test (23.12 s) başarılıdır. 91 bilinen scikit-image/NumPy deprecation uyarısı önceki paketlerden gelir; yeni uyarı yoktur. `pip check` başarılıdır. Altı modülün ön kontrolü ve altı yeni dosyanın hash kontrolü başarılıdır. Kilitli algoritma, tahmin ve test değerlendirme dosyaları ilgili tarihsel commit'lerle karşılaştırılmış ve değişiklik görülmemiştir. Bu doğrulamalar yerel terminal kayıtlarına dayanır; temiz platformlar arası kurulum henüz yapılmamıştır.
+
+```bash
+python -m src.supplementary_method_experiments --smoke
+python -m src.supplementary_method_experiments --check-only
+python -m src.export_experiments --check-only
+python -m src.export_validation_results --check-only
+python -m src.final_pipeline_selection --check-only
+python -m src.test_prediction_generation --check-only
+python -m src.final_performance_comparison --check-only
+python -m pytest tests/ -q
+python -m pip check
+```
+
+Teslim CSV'lerinin eksik olması durumunda mevcut kaynak kayıtlarından `python -m src.export_experiments` ve `python -m src.export_validation_results` ile aynı içerik oluşturulabilir. Bu modüller mevcut farklı içeriğin üzerine yazmayı reddeder. Tamamlayıcı deneylerin süreleri ortama bağlıdır; hash ile sabitlenen orijinal CSV'leri silip yeniden üretmek teslim doğrulaması değildir. `supplementary_method_experiments` tam deney komutu mevcut CSV'ler varsa yeniden üretimi reddeder. Kilitli tahmin üretimi yeniden çalıştırılmaz.
+
+### 15.7. Uygunluk matrisi ve kalan teslim işleri
+
+Revizyon 3, REQ-014, REQ-015, DEL-05 ve DEL-06 maddelerini KANITLI olarak günceller: 30 KANITLI, 18 RAPOR, 8 AÇIK, 7 DOĞRULA, 2 SAPMA (65 kontrol). Matris adım 4 ve ön test durumunun tarihsel kaydıdır; bu README bölümü 49/49 ve 667/667 yerel sonuçlarıyla adım 5 doğrulamasını tamamlar. Bu sayıların hiçbiri ödev puanı değildir. `test_predictions_locked.csv` dosyasının adı Commit 13'te eklenmiş, içeriği Commit 12'de manifest olarak sabitlenmiştir; biçimsel sapma korunur. Türetilmiş NPZ haritalarının ve test sonrası tamamlayıcı deneylerin öğretim elemanı tarafından kabulü garanti edilmez.
+
+Kalan işler: `main.ipynb`, bütünleşik çalışma talimatları ve temiz kurulum; 6–8 sayfalık teknik rapor, zorunlu tablolar/şekiller ve kaynakça; nihai teslim denetimi. Bunlar sabit CP-004'ü ve test sonuçlarını değiştirmeyecektir. Commit 15 kapsamı: 3 kaynak modülü, 2 deney CSV'si, 2 kök teslim CSV'si, 1 test dosyası, uygunluk matrisi ve README (10 dosya).
