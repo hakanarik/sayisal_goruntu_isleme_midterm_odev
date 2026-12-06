@@ -1,0 +1,5 @@
+scope,objective,configurations,pareto_records,distinct_objective_triples,best_fixed_policy_id,best_fixed_mae,best_fixed_marker_f1_micro,best_fixed_marker_f1_macro,tp,fp,fn,mae,marker_f1_micro,marker_f1_macro,mae_gain,macro_f1_gain
+research,count,40,5,2,AR-000,0.800000,0.973094,0.973372,220,7,2,0.500000,0.979955,0.980039,0.300000,0.006667
+research,f1,40,5,2,AR-000,0.800000,0.973094,0.973372,222,9,0,0.900000,0.980132,0.980372,-0.100000,0.007000
+all_including_sensitivity,count,42,7,3,AR-000,0.800000,0.973094,0.973372,220,7,2,0.500000,0.979955,0.980039,0.300000,0.006667
+all_including_sensitivity,f1,42,7,3,AR-000,0.800000,0.973094,0.973372,222,9,0,0.900000,0.980132,0.980372,-0.100000,0.007000

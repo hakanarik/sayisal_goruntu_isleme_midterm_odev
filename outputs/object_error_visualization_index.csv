@@ -1,0 +1,17 @@
+sequence,frame,filename,data_group,seed,pilot_id,preprocessing_id,threshold_id,mask_policy,morphology_id,geometry_id,order,error_type,object_id,evidence,area_px,centroid_y,centroid_x,roi_y_min,roi_x_min,roi_y_max_exclusive,roi_x_max_exclusive,figure
+01,11,t011.tif,development,31426,MP-001,MX-TR-007-FL-015-FT,TH-004,WR-002,MO-003,GF-005,MG,FN,8,insufficient_reference_overlap,2080,705.863462,887.730288,649,814,810,946,outputs/figures/object_errors/t011_FN_008.png
+01,11,t011.tif,development,31426,MP-001,MX-TR-007-FL-015-FT,TH-004,WR-002,MO-003,GF-005,MG,FN,10,no_overlap,1649,818.000000,701.000000,764,647,873,756,outputs/figures/object_errors/t011_FN_010.png
+01,12,t012.tif,development,31426,MP-001,MX-TR-007-FL-015-FT,TH-004,WR-002,MO-003,GF-005,MG,FN,9,eligible_but_unmatched,1556,761.500000,865.000000,654,812,816,944,outputs/figures/object_errors/t012_FN_009.png
+01,12,t012.tif,development,31426,MP-001,MX-TR-007-FL-015-FT,TH-004,WR-002,MO-003,GF-005,MG,FN,10,no_overlap,1649,818.000000,702.000000,764,648,873,757,outputs/figures/object_errors/t012_FN_010.png
+01,15,t015.tif,development,31426,MP-001,MX-TR-007-FL-015-FT,TH-004,WR-002,MO-003,GF-005,MG,FN,9,eligible_but_unmatched,1556,760.000000,866.500000,652,810,820,949,outputs/figures/object_errors/t015_FN_009.png
+01,15,t015.tif,development,31426,MP-001,MX-TR-007-FL-015-FT,TH-004,WR-002,MO-003,GF-005,MG,FN,10,no_overlap,1649,821.000000,708.000000,767,654,876,763,outputs/figures/object_errors/t015_FN_010.png
+01,43,t043.tif,development,31426,MP-001,MX-TR-007-FL-015-FT,TH-004,WR-002,MO-003,GF-005,MG,FN,9,eligible_but_unmatched,1513,758.000000,880.000000,653,826,817,957,outputs/figures/object_errors/t043_FN_009.png
+01,43,t043.tif,development,31426,MP-001,MX-TR-007-FL-015-FT,TH-004,WR-002,MO-003,GF-005,MG,FN,10,no_overlap,1694,824.000000,739.500000,770,685,879,795,outputs/figures/object_errors/t043_FN_010.png
+01,43,t043.tif,development,31426,MP-001,MX-TR-007-FL-015-FT,TH-004,WR-002,MO-003,GF-005,MG,FP,7,no_overlap,1018,325.679764,13.556974,267,0,388,60,outputs/figures/object_errors/t043_FP_007.png
+01,46,t046.tif,development,31426,MP-001,MX-TR-007-FL-015-FT,TH-004,WR-002,MO-003,GF-005,MG,FN,10,no_overlap,1409,809.451384,744.895671,760,686,858,804,outputs/figures/object_errors/t046_FN_010.png
+01,46,t046.tif,development,31426,MP-001,MX-TR-007-FL-015-FT,TH-004,WR-002,MO-003,GF-005,MG,FP,7,no_overlap,1022,320.717221,14.996086,267,0,379,62,outputs/figures/object_errors/t046_FP_007.png
+01,53,t053.tif,development,31426,MP-001,MX-TR-007-FL-015-FT,TH-004,WR-002,MO-003,GF-005,MG,FP,7,no_overlap,1170,318.770940,16.676068,266,0,377,67,outputs/figures/object_errors/t053_FP_007.png
+01,54,t054.tif,development,31426,MP-001,MX-TR-007-FL-015-FT,TH-004,WR-002,MO-003,GF-005,MG,FP,7,no_overlap,1576,319.248096,19.245558,263,0,380,73,outputs/figures/object_errors/t054_FP_007.png
+01,55,t055.tif,development,31426,MP-001,MX-TR-007-FL-015-FT,TH-004,WR-002,MO-003,GF-005,MG,FP,7,no_overlap,1270,321.214173,17.273228,267,0,380,68,outputs/figures/object_errors/t055_FP_007.png
+01,59,t059.tif,development,31426,MP-001,MX-TR-007-FL-015-FT,TH-004,WR-002,MO-003,GF-005,MG,FP,7,no_overlap,1627,320.301782,18.762754,263,0,384,72,outputs/figures/object_errors/t059_FP_007.png
+01,61,t061.tif,development,31426,MP-001,MX-TR-007-FL-015-FT,TH-004,WR-002,MO-003,GF-005,MG,FP,7,no_overlap,1367,320.064375,16.841258,263,0,381,66,outputs/figures/object_errors/t061_FP_007.png

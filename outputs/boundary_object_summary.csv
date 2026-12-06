@@ -1,0 +1,4 @@
+boundary_id,policy,official,images,removed_objects,removed_pixels,tp,fp,fn,marker_f1_micro,mae,gained_tp,lost_tp
+BO-000,keep_all,True,10,0,0,217,7,5,0.973094,0.800000,0,0
+BO-001,exclude_current_border,False,10,0,0,217,7,5,0.973094,0.800000,0,0
+BO-002,exclude_recovery_border_ancestry,False,10,14,26375,210,0,12,0.972222,1.200000,0,7

@@ -1943,3 +1943,167 @@ Veri seçimi değiştirilmemiştir.
     python -m pytest tests/test_morphology_pipeline.py -v
 
     python -m pytest tests/ -q
+
+
+## Commit 10 — Nesne seviyesinde hata analizi ve hedefe yönelik düzeltmeler
+
+### 10.1. Amaç ve deney protokolü
+
+Commit 09 sonunda en yüksek Marker Micro F1 üreten MP-001 / MG / MO-003 / GF-005 konfigürasyonunda 213 TP, 7 FP ve 9 FN elde edildi. Bu aşamada kalan hataların nedenleri nesne seviyesinde araştırıldı ve dört hedefe yönelik yöntem ailesi kontrollü olarak karşılaştırıldı.
+
+- Yalnızca sequence 01 development kareleri: 011, 012, 015, 043, 046, 053, 054, 055, 059, 061 (222 referans gözlemi).
+- Seed: 31426. `selected_frames.csv` SHA-256: `8a19b7dbbf5fe25bfbc88440e9f7cabcb42fcf99760ab853d47d8b9aef8d3c7a`.
+- Bu aşamada validation/test görüntüleri segmentasyona alınmadı; test referansları okunmadı. Önceki seçim ve algoritma modülleri değiştirilmedi.
+- Tahminler GT/TRA bilgisi olmadan üretilir; referans kimlikleri ve konumları yalnızca değerlendirme ve retrospektif hata analizinde kullanılır.
+- GT/TRA bölgeleri tam hücre sınırı ground truth'u değildir. Marker eşleştirmesinde bir instance'ın ilgili referans alanının %50'sinden fazlasını örtmesi gerekir; bire bir maksimum kardinaliteli eşleştirme uygulanır. Marker F1 ve referans kapsaması, tam sınır segmentasyonu Dice/IoU ölçütleri değildir.
+- Binary maskelerde 8-bağlantılı bileşenler; Watershed sonrasında ise birbirine temas edebilen ayrı instance etiketleri değerlendirilir. Instance haritasını binary maskeye dönüştürüp yeniden etiketlemek ayrıştırmayı kaybettirebilir.
+
+### 10.2. Nesne ve aşama izleme
+
+`object_error_analysis.py` referans ve tahmin nesnelerinin TP/FN veya TP/FP durumlarını, alan, merkez, bounding box ve örtüşme ilişkilerini kaydeder. `pipeline_error_trace.py` LOW, HIGH, HYSTERESIS, RECOVERY, MORPHOLOGY ve GEOMETRY maskelerini inceler. LOW bağımsız tanısal daldır, doğrusal zincirin bir önceki adımı değildir. Referanslar kimlikleriyle; tahmin bileşenleri aşamalar arasında uzamsal örtüşme ile takip edilir.
+
+| Aşama | TP | FP | FN | Marker Micro F1 |
+|---|---:|---:|---:|---:|
+| LOW | 212 | 49 | 10 | 0.877847 |
+| HIGH | 195 | 35 | 27 | 0.862832 |
+| HYSTERESIS | 200 | 18 | 22 | 0.909091 |
+| RECOVERY | 212 | 18 | 10 | 0.938053 |
+| MORPHOLOGY | 213 | 13 | 9 | 0.950893 |
+| GEOMETRY | 213 | 7 | 9 | 0.963801 |
+
+60 aşama değerlendirmesi, 40 geçmiş deney kontrolü ve 60 evaluator kontrolü tamamlandı. 1.332 referans, 1.385 tahmin, 1.288 örtüşme ve 47 FP lineage kaydı üretildi. `object_error_visualization.py` 16 hata atlası ve bir genel görünüm oluşturdu (gamma=0,5 yalnızca görüntüleme içindir).
+
+### 10.3. Hata nedenlerine ilişkin kanıtlar
+
+| Hata sınıfı | Gözlem sayısı | Bulgular |
+|---|---:|---|
+| Nihai örtüşme yok, LOW eşleşmesi yok | 5 FN | Referans ID 10, kareler 011/012/015/043/046 |
+| Eşleşme çatışması | 3 FN | ID 9, kareler 012/015/043; birleşik bileşen |
+| Morfoloji sonrası eşleşme kaybı | 1 FN | ID 8, kare 011; recovery kapsaması %73,80 → %49,13 |
+| Anotasyonsuz sınır nesnesi adayı | 7 FP | Kareler 043/046/053/054/055/059/061 |
+
+`object_error_diagnostics.py` ham uint8 TIFF üzerinde yerel arka planı referans sınırından 5–20 px uzaklıkta, diğer referans bölgelerini dışlayarak ölçer. Ortalama kontrast = marker ortalaması − yerel arka plan ortalaması; CNR = kontrast / yerel arka plan standart sapması. 213 TP ve 9 FN için ayrı ayrı hesaplandı. Medyan kontrast TP: 23,334481; FN: 1,067272. Medyan CNR TP: 2,061086; FN: 0,367493. ID 10 gözlemlerinde kontrast 0,683–1,067 gri seviyedir. Arka plan halkası anotasyonsuz yapılar içerebilir; bu tanısal ölçümler tahmin eşiği değildir. Aynı referans kimliğinin tekrar eden gözlemleri bağımsız hücreler olarak yorumlanmamalıdır.
+
+### 10.4. Adaptif marker-controlled Watershed
+
+`adaptive_watershed.py` güvenilir ölçek tahmini A* (alan), R* (yarıçap) üzerinden iki marker'lı ayrıştırma gerçekleştirir. Geometry ve Recovery kaynakları; minimum aday alanı 0,8 / 1,2 / 1,6 × A*; h-maxima prominence 0,08 / 0,16 × R* karşılaştırıldı. Minimum marker mesafesi 0,65 × R*, minimum çocuk alanı 0,20 × A*, çocuk bağlantılılığı 8'dir. Kaynak sınır bileşenleri korunur; belirsiz kaynak ilişkisi veya başarısız kriter mevcut tahmini korur. Recovery-guided yöntem yalnızca başarılı ayrıştırmada ilgili bileşenin önceki piksellerini geri getirir; diğer nesneleri değiştirmez. Delik doldurma marker geometrisi içindir, doğrudan çıktı maskesine eklenmez.
+
+13 politika × 10 kare = 130 değerlendirme, 2.640 ebeveyn karar kaydı. En iyi aday WS-007 (Recovery, 0,8 A*, 0,08 R*) dört ayrıştırma ve 4.989 ek piksel ile t011 ID 8, t012/t015/t043 ID 9 gözlemlerini geri kazandı. 217 TP, 7 FP, 5 FN; yeni FP veya TP kaybı yok. Geometry tabanlı WS-003 üç TP kazandırdı. WS-001 ve WS-002 birer ilave FP oluşturdu. Diğer karelerde WS-007 ayrıştırma yapmadı.
+
+### 10.5. Çok ölçekli düşük kontrast recovery (DoG/LoG)
+
+`low_contrast_recovery.py` tam ham görüntü üzerinde DoG (G_sigma − G_2sigma) ve ölçek normalize LoG (−sigma² Laplacian) yanıtlarını hesaplar. Sigma oranları 0,35 / 0,50 / 0,70 × R*, robust arka plan Z eşikleri 3 / 5 / 7 ve destek oranları 0,20 / 0,35. Mevcut instance etiketleri korunur; aday bölge alanı, solidity, mesafe ve pozitif yerel kontrast kontrolleri uygulanır. 13 politika × 10 kare = 130 değerlendirme, 1.932 aday kararı. Aktif yöntemlerin hiçbiri kalan beş FN'yi geri kazanmadı. En iyi aktif DoG LC-005 ve LC-006 bir yeni FP oluşturdu; en iyi LoG LC-011 üç yeni FP oluşturdu. Kontrol LC-000 korunur. Aday yakınlığı tanısı filtre tepesinin nesne segmentasyonu ile eşdeğer olmadığını gösterir.
+
+### 10.6. Sınır duyarlılığı
+
+`boundary_object_analysis.py` nihai instance ve Recovery öncülünün sınır temasını ayrı kaydeder. Erosion nedeniyle 14 nesnenin sınır teması kaybolmuştur; bunların yedisi eşleşen TP ve yedisi eşleşmeyen FP gözlemidir. BO-001 nihai sınır teması üzerinden hiçbir nesne kaldırmaz. BO-002 Recovery sınır geçmişine göre 14 nesne (26.375 piksel) kaldırır; FP=0 fakat TP=210, FN=12, MAE=1,20. Referans paydası değişmez. BO-001 ve BO-002 yalnızca duyarlılık analizleridir; BO-000 resmî kontrol olarak tüm instance'ları korur. Anotasyonsuz sınır yapısının gerçek bir hücre olup olmadığı kesinleştirilmemiştir; FP kayıtları resmî metriklerden çıkarılmaz. Sabit konum veya referans kimliğine özel silme kuralı uygulanmaz.
+
+### 10.7. Halka duyarlı eşleşmiş filtreleme
+
+`annular_recovery.py` tam görüntüde FFT convolution ile halka/arka plan ve halka/merkez-arka plan farkı kullanır. Filtre çekirdekleri sıfır toplamlıdır. Ölçekler 0,75 / 1,00 / 1,25 × R*; robust Z eşikleri 3 / 5 / 7; sekiz açısal sektörden minimum 5 veya 7 pozitif sektör. Mevcut instance etiketleri değiştirilmez. 13 politika × 10 kare = 130 değerlendirme, 6.186 aday kararı. Tüm 12 aktif politika beş FN gözlemini geri kazandı ancak yeni FP üretti. AR-012 (Center BG, Z=7, 7/8 sektör) en iyi aktif yöntemdir: 13 yeni instance, 5 doğru yeni eşleşme, 8 yeni FP, 33.125 ek piksel; TP=222, FP=15, FN=0. Aday diskleri geometrik hipotezdir, ölçülmüş tam hücre sınırı değildir. %100 Recall yalnızca development TRA eşleşmelerini ifade eder. AR-012 ayrı araştırma adayı olarak saklanır; WS-007 kontrolünün yerini almaz.
+
+### 10.8. Kontrollü karşılaştırma ve ablation
+
+`targeted_correction_comparison.py` dört deney ailesinin 420 kare-politika kaydını, 42 özetini ve 10.982 ayrıntılı karar/instance kaydını çapraz doğrular; 380 eşleştirilmiş aktif karşılaştırma ve 8 ablation kaydı üretir. Bu çalışma ortak kontrol noktalarına dayalı koşullu ablation'dır; yöntemlerin tüm kombinasyonlarını kapsayan faktöriyel deney değildir. Yeni görüntü veya referans okuması yoktur.
+
+| Aday | TP | FP | FN | Micro F1 | Macro F1 | MAE | RMSE | Exact count (%) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| WS-000 | 213 | 7 | 9 | 0.963801 | 0.964186 | 1.20 | 1.341641 | 10 |
+| WS-007 | 217 | 7 | 5 | 0.973094 | 0.973372 | 0.80 | 0.894427 | 20 |
+| LC-005 | 217 | 8 | 5 | 0.970917 | 0.971416 | 0.90 | 0.948683 | 10 |
+| LC-011 | 217 | 10 | 5 | 0.966592 | 0.966807 | 0.90 | 1.140175 | 30 |
+| BO-001 | 217 | 7 | 5 | 0.973094 | 0.973372 | 0.80 | 0.894427 | 20 |
+| BO-002 | 210 | 0 | 12 | 0.972222 | 0.972443 | 1.20 | 1.264911 | 0 |
+| AR-012 | 222 | 15 | 0 | 0.967320 | 0.967152 | 1.50 | 1.816590 | 30 |
+
+WS-007: F1 açısından 4 iyileşen / 0 kötüleşen / 6 eşit kare; LC-005: 0/1/9; BO-001: 0/0/10; AR-012: 5/5/0. WS-007 Micro F1 artışı +0,9293 yüzde puan, MAE azalması 0,40. WS-007'nin precision 0,968750, recall 0,977477, ortalama referans kapsaması %96,512013'tür.
+
+### 10.9. Pareto ve retrospektif Oracle
+
+`targeted_correction_analysis.py` MAE, FP, FN minimizasyonu ile Pareto analizi yapar. Ana araştırma kümesinde 40 kayıt, 5 Pareto kaydı ve 2 benzersiz amaç üçlüsü vardır: WS-007 ve aynı kontrolü temsil eden LC-000/BO-000/AR-000 (0,8;7;5), AR-012 (1,5;15;0). Duyarlılık dahil 42 kayıtta 7 Pareto kaydı, 3 benzersiz üçlü: BO-001 eşdeğer kontrol, BO-002 (1,2;0;12) eklenir. Eşit metrikler tek başına aynı piksel maskesini kanıtlamaz; zincir kontrolleri ayrıca uygulanır.
+
+| Ana araştırma kümesi | TP | FP | FN | Micro F1 | Macro F1 | MAE |
+|---|---:|---:|---:|---:|---:|---:|
+| En iyi sabit (WS-007 / AR-000 kontrol) | 217 | 7 | 5 | 0.973094 | 0.973372 | 0.80 |
+| Count Oracle | 220 | 7 | 2 | 0.979955 | 0.980039 | 0.50 |
+| F1 Oracle | 222 | 9 | 0 | 0.980132 | 0.980372 | 0.90 |
+
+Oracle her karede referans bilgisiyle en iyi konfigürasyonu retrospektif seçer; uygulanabilir tahmin algoritması değildir. F1 Oracle kare bazında F1'i (dolayısıyla Macro F1'i) optimize eder; Micro F1 için ayrıca optimizasyon yapılmamıştır. Duyarlılık politikalarının dahil edilmesi bu Oracle sonuçlarını değiştirmemiştir. Commit 09 ve Commit 10 farklı deney uzaylarıdır; önceki konfigürasyonlarla birleşik Oracle hesaplanmamıştır. %98 F1 hedefi sabit bir konfigürasyonla karşılanmamıştır.
+
+### 10.10. Geçici adaylar ve sonraki aşama
+
+En yüksek development F1 adayı: FL-015 NLM h=12 → TR-007 log k=255 (FT) → TH-004 dual threshold → hysteresis → WR-002 → MO-003 erosion r=4 → GF-005 adaptif geometri → WS-007 recovery-guided Watershed → instance sayımı. LC-000, BO-000, AR-000 yeni müdahale uygulamaz. Bu konfigürasyon nihai seçilmiş model değildir. Validation için Commit 09 MP-001/M_ONLY/MA-003 (MAE 0,70), MP-001/MG/MO-003/GF-005, Commit 10 WS-007 ve AR-012 adaylarının ayrı değerlendirilmesi önerilir. Seçim metriği ve karar kuralı validation çalıştırılmadan önce belirlenmelidir. Test tahminleri kilitlenmeden test referansları açılmamalıdır. Development karelerinin zamansal bağımlılığı ve aynı referans kimliklerinin tekrarları nedeniyle bu sonuçlar bağımsız genelleme performansı olarak yorumlanamaz.
+
+### 10.11. Tekrar üretme
+
+Önceki commit'lerin çıktıları hazır olmalıdır. Proje kökünde aktif sanal ortam ile aşağıdaki sırayı kullanın:
+
+```bash
+python -m src.object_error_analysis
+python -m src.pipeline_error_trace --preflight
+python -m src.pipeline_error_trace
+python -m src.object_error_visualization --preflight
+python -m src.object_error_visualization
+python -m src.object_error_diagnostics --smoke
+python -m src.object_error_diagnostics --preflight
+python -m src.object_error_diagnostics
+python -m src.adaptive_watershed --smoke
+python -m src.adaptive_watershed --preflight
+python -m src.adaptive_watershed
+python -m src.low_contrast_recovery --smoke
+python -m src.low_contrast_recovery --preflight
+python -m src.low_contrast_recovery
+python -m src.boundary_object_analysis --smoke
+python -m src.boundary_object_analysis --preflight
+python -m src.boundary_object_analysis
+python -m src.annular_recovery --smoke
+python -m src.annular_recovery --preflight
+python -m src.annular_recovery
+python -m src.targeted_correction_comparison --check-only
+python -m src.targeted_correction_comparison
+python -m src.targeted_correction_analysis --check-only
+python -m src.targeted_correction_analysis
+python -m pytest tests/test_targeted_correction.py -v
+python -m pytest tests/ -q
+python -m pip check
+shasum -a 256 selected_frames.csv
+```
+
+### 10.12. Çıktılar
+
+| CSV (`outputs/`) | Veri satırı (başlık hariç) |
+|---|---:|
+| `pipeline_error_trace_fp_lineage.csv` | 47 |
+| `pipeline_error_trace_overlaps.csv` | 1288 |
+| `pipeline_error_trace_predictions.csv` | 1385 |
+| `pipeline_error_trace_references.csv` | 1332 |
+| `pipeline_error_trace_stages.csv` | 60 |
+| `object_error_visualization_index.csv` | 16 |
+| `object_error_diagnostics_fn_cases.csv` | 9 |
+| `object_error_diagnostics_fp_boundary.csv` | 42 |
+| `object_error_diagnostics_reference_intensity.csv` | 222 |
+| `adaptive_watershed_parent_decisions.csv` | 2640 |
+| `adaptive_watershed_results.csv` | 130 |
+| `adaptive_watershed_summary.csv` | 13 |
+| `low_contrast_candidate_decisions.csv` | 1932 |
+| `low_contrast_results.csv` | 130 |
+| `low_contrast_summary.csv` | 13 |
+| `boundary_object_instances.csv` | 224 |
+| `boundary_object_results.csv` | 30 |
+| `boundary_object_summary.csv` | 3 |
+| `annular_recovery_candidate_decisions.csv` | 6186 |
+| `annular_recovery_results.csv` | 130 |
+| `annular_recovery_summary.csv` | 13 |
+| `targeted_correction_ablation.csv` | 8 |
+| `targeted_correction_paired.csv` | 380 |
+| `targeted_correction_results.csv` | 420 |
+| `targeted_correction_summary.csv` | 42 |
+| `targeted_analysis_oracle.csv` | 20 |
+| `targeted_analysis_oracle_summary.csv` | 4 |
+| `targeted_analysis_pareto.csv` | 12 |
+
+Grafikler: `outputs/figures/object_errors/` altında 16 hata paneli ve `error_overview.png`; `outputs/figures/targeted_correction/` altında `targeted_analysis_pareto.png` (precision/recall görünümü) ve `targeted_analysis_oracle.png` (kare bazlı mutlak sayım hatası). Veri seti ve üretilen figürler Git dışında tutulur.
+
+### 10.13. Testler ve bilinen bağımlılık uyarısı
+
+`tests/test_targeted_correction.py`: 78 yeni test, 78 başarılı (1,95 s). Tam regresyon: 411 başarılı (10,95 s), başarısız test yok. macOS / Python 3.14.6 / pytest 9.2.0 ortamında 7 `DeprecationWarning` görüldü: scikit-image `morphology/grayreconstruct.py:216`, `rec_img.shape = ...` kullanımının NumPy 2.5'te deprecated olması. Uyarılar `test_watershed_smoke` sırasında oluşur; mevcut testleri başarısız kılmaz. Bağımlılıklar değiştirilmedi ve uyarılar bastırılmadı. Gelecekteki NumPy/scikit-image sürüm yükseltmelerinde regresyon kontrolü yapılmalıdır. `pip check` başarılı, seçim hash'i değişmedi. Commit kapsamı: 10 yeni kaynak modülü, 28 yeni CSV, 1 yeni test dosyası ve README güncellemesi.

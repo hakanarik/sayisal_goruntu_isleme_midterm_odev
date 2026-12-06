@@ -1,0 +1,10 @@
+sequence,data_group,seed,frame,reference_id,category,low_coverage,high_coverage,hysteresis_coverage,recovery_coverage,morphology_coverage,geometry_coverage,low_status,high_status,hysteresis_status,recovery_status,morphology_status,geometry_status
+01,development,31426,11,8,morphology_match_loss,0.737981,0.000000,0.000000,0.737981,0.491346,0.491346,TP,FN,FN,TP,FN,FN
+01,development,31426,11,10,no_final_overlap_low_not_matched,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,FN,FN,FN,FN,FN,FN
+01,development,31426,12,9,eligible_assignment_conflict,0.964653,0.000000,0.000000,0.964653,0.785990,0.785990,FN,FN,FN,FN,FN,FN
+01,development,31426,12,10,no_final_overlap_low_not_matched,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,FN,FN,FN,FN,FN,FN
+01,development,31426,15,9,eligible_assignment_conflict,0.999357,0.000000,0.000000,0.999357,0.964653,0.964653,FN,FN,FN,FN,FN,FN
+01,development,31426,15,10,no_final_overlap_low_not_matched,0.178290,0.000000,0.000000,0.000000,0.000000,0.000000,FN,FN,FN,FN,FN,FN
+01,development,31426,43,9,eligible_assignment_conflict,1.000000,0.000000,0.000000,1.000000,0.994712,0.994712,FN,FN,FN,FN,FN,FN
+01,development,31426,43,10,no_final_overlap_low_not_matched,0.170012,0.000000,0.000000,0.000000,0.000000,0.000000,FN,FN,FN,FN,FN,FN
+01,development,31426,46,10,no_final_overlap_low_not_matched,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,FN,FN,FN,FN,FN,FN
