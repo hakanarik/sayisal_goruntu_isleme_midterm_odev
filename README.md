@@ -2355,3 +2355,174 @@ Tahmin üretme komutu (`python -m src.test_prediction_generation`) tamamlanmış
 Bu tahmin paketi ayrı bir Git commit ile sabitlenip push ve çalışma ağacı bütünlüğü doğrulanmadan test TRA referanslarının içeriği okunmayacaktır. Commit 13, sabitlenmiş 30 haritayı kullanarak 15 test görüntüsünün referanslarıyla iki yöntemi karşılaştıracaktır. Yeni segmentasyon, aday seçimi veya parametre ayarlaması yapılmayacaktır.
 
 Birincil performans ölçütü MAE; destekleyici ölçütler RMSE, bias, exact-count accuracy, marker precision/recall/F1 ve işlem süresidir. TRA marker eşleştirmesi tam hücre sınırı segmentasyon başarısı veya gerçek Dice/IoU olarak yorumlanmayacaktır. Test kümesi tek bir sekans ve zamansal olarak ilişkili üç bloktan oluştuğu için geniş biyolojik genelleme veya bağımsız örneklem iddiası yapılmayacaktır.
+
+## Commit 13 — Independent Test Evaluation and Final Performance Analysis
+
+### 13.1. Amaç ve bağımsız test protokolü
+
+Commit 11 (`a516c43`) ile CP-004 konfigürasyonu ve 53 kaynak dosyası sabitlenmiştir. Commit 12 (`1d7f881`) ile Sequence 02 üzerindeki 15 test karesine ait 30 instance haritası ve 90 zaman ölçümü, test TRA referansları değerlendirilmeden önce Git'e kaydedilip GitHub'a gönderilmiştir. Commit 13'te yalnızca sabitlenmiş tahminler değerlendirilmiştir; yeni segmentasyon, aday seçimi, eşik optimizasyonu veya zamansal yumuşatma yapılmamıştır.
+
+- Seed: 31426. Development: Sequence 01, 10 kare; validation: Sequence 01, 5 kare; test: Sequence 02, 15 kare.
+- Test blokları: B01 (008–012), B02 (059–063), B03 (071–075).
+- Baseline: orijinal Otsu + 8-connected components. Final: validation MAE ölçütüyle seçilmiş CP-004.
+- Git erişim kapısı, tahmin commit'inin HEAD ve yerel `origin/main` geçmişindeki varlığını, 33 paket dosyasının ve tahmin modülünün ilgili commit blob'larıyla eşitliğini, kilitli girdileri ve tahmin paketi hash'lerini doğrular. Uzak depoya ağ üzerinden bağlanmaz; push kanıtı Commit 12 terminal kaydıdır.
+- İlk test referansı okunmadan önce 15 ham görüntünün piksel hash'leri ve 30 instance haritası kontrol edilir.
+- Ödevin istediği `test_predictions_locked.csv`, Commit 12'de sabitlenen `outputs/test_predictions/manifest.csv` dosyasının byte-identical kopyasıdır. Bu isimdeki kopya değerlendirme öncesinde oluşturulmuş, Commit 12'de ise orijinal manifest adıyla kilitlenmiştir. Yeni tahmin üretmez.
+
+### 13.2. Değerlendirme ölçütleri
+
+Sayım hatası `e = predicted_count - reference_count` olarak tanımlanır. MAE, mutlak hataların ortalaması; RMSE, kare hataların ortalamasının karekökü; bias, işaretli hataların ortalaması; exact count accuracy, hatası sıfır olan karelerin oranıdır.
+
+TRA referansları hücre sınırlarının eksiksiz segmentasyon maskesi değildir. Pozitif instance etiketleri ayrı nesneler olarak korunur. Bir tahmin, referans marker alanının kesinlikle %50'sinden fazlasını kapsadığında eşleştirmeye uygun kabul edilir; maksimum kardinaliteli birebir eşleştirme uygulanır. TP, FP ve FN bu ölçüte göredir. Micro precision = TP/(TP+FP), micro recall = TP/(TP+FN), micro F1 = 2TP/(2TP+FP+FN); macro F1, kare bazındaki F1 değerlerinin aritmetik ortalamasıdır. Bu metrik resmi CTC tracking/segmentation skoru veya gerçek Dice/IoU değildir.
+
+İşlem süresi, Commit 12'de her yöntem için kaydedilen 45 çalıştırmanın ortalamasıdır; dosya okuma/yazma ve referans değerlendirmesi dahil değildir. Referans gözlemleri kare bazında sayılmıştır, benzersiz biyolojik hücre sayısı değildir.
+
+### 13.3. Bağımsız test sonuçları
+
+| Metrik | Baseline | CP-004 |
+|---|---:|---:|
+| Görüntü | 15 | 15 |
+| Referans gözlemi | 421 | 421 |
+| Tahmin edilen instance | 29232 | 431 |
+| Mutlak hata toplamı | 28811 | 14 |
+| Kare hata toplamı | 56260719 | 20 |
+| MAE | 1920.733333 | 0.933333 |
+| RMSE | 1936.676173 | 1.154701 |
+| Bias | +1920.733333 | +0.666667 |
+| Exact count accuracy (%) | 0 | 26.666667 |
+| TP / FP / FN | 143 / 29089 / 278 | 418 / 13 / 3 |
+| Micro precision (%) | 0.489190 | 96.983759 |
+| Micro recall (%) | 33.966746 | 99.287411 |
+| Micro F1 (%) | 0.964489 | 98.122066 |
+| Macro F1 (%) | 0.966970 | 98.187321 |
+| Örtüşmesiz referans | 35 | 3 |
+| Ortalama referans kapsaması (%) | 36.534858 | 98.322194 |
+| Ortalama işlem süresi (ms) | 2.241466 | 376.793803 |
+| Fallback oluşan kare | 0 | 0 |
+
+Ortalama referans kapsaması, kare bazındaki referans kapsaması ortalamalarının aritmetik ortalamasıdır. CP-004, 15/15 karede baseline'dan düşük mutlak hata üretmiştir. Dört karede tam doğru, sekiz karede bir hücre, üç karede iki hücre mutlak sayım hatası vardır. En büyük mutlak hata 2'dir. Pozitif bias, toplam 10 fazla sayımdan kaynaklanır.
+
+### 13.4. Nesne seviyesinde hata analizi
+
+CP-004 için 421 referans ve 431 tahmin olmak üzere 852 nesne gözlemi denetlenmiştir. 418 eşleşmenin iki tarafı da kayda alınmıştır (836 eşleşmiş kayıt); 13 FP ve 3 FN toplam 16 eşleşmemiş kayıttır. Hataların tamamında karşı taraftaki etiketlerle örtüşme yoktur (`no_overlap`); eşleşme çatışması ve sınır teması gösteren hatalı gözlem yoktur.
+
+| Kaçırılan referans | Marker ID | Alan (px²) | Merkez X | Merkez Y |
+|---|---:|---:|---:|---:|
+| t063 | 59 | 873 | 53.66 | 246.65 |
+| t073 | 61 | 793 | 90.00 | 105.00 |
+| t074 | 59 | 934 | 28.98 | 284.32 |
+
+Görsel montajda kaçırılan marker'lar düşük kontrastlıdır; 13 FP'nin 12'si dairesel görünüm gösterir. Bu görünüm annular disk önerileriyle uyumludur, ancak testte ara aşama haritaları saklanmadığı için FP'lerin hangi işlemden kaynaklandığı kesin olarak belirlenemez. Bazı FP'ler yakın konumlarda farklı karelerde tekrarlanır (t059/t062/t063 ve t060/t061). Bu gözlem aynı biyolojik nesnenin izlendiğini veya referansın eksik olduğunu kanıtlamaz.
+
+t063'te sayım tam doğrudur (30/30), ancak TP=29, FP=1, FN=1'dir. Bu örnek, sayım doğruluğunun nesne tespit doğruluğuyla eşdeğer olmadığını gösterir. Baseline panellerindeki turuncu çizgiler baseline tahmin sınırlarını; final panellerindeki turuncu ve kırmızı çizgiler sırasıyla FP ve FN'leri gösterir. Referans sınırları cyan, final tahmin sınırları yeşildir.
+
+### 13.5. Zamansal hücre sayımı
+
+Yalnızca blok içindeki ardışık kareler değerlendirilmiştir: her blokta 4, toplam 12 geçiş; iki yöntem için 24 kayıt. Bloklar arası boşluklar geçiş hesabına dahil edilmez. `delta = N(t) - N(t-1)`; değişim hatası `predicted_delta - reference_delta` olarak hesaplanır. Yön uyumu, azalma/sabit/artış olmak üzere üç durumu karşılaştırır.
+
+| Blok | Baseline değişim MAE | CP-004 değişim MAE | CP-004 değişim RMSE | CP-004 yön uyumu | CP-004 tam değişim |
+|---|---:|---:|---:|---:|---:|
+| B01 | 62.25 | 1.00 | 1.224745 | 3/4 | 1/4 |
+| B02 | 45.00 | 0.75 | 1.118034 | 3/4 | 2/4 |
+| B03 | 51.75 | 1.50 | 1.870829 | 2/4 | 1/4 |
+| ALL | 53.00 | 1.083333 | 1.443376 | 8/12 | 4/12 |
+
+Baseline değişim RMSE=65.764732, yön uyumu=3/12, tam değişim=0/12. Gerçek sayımın sabit kaldığı sekiz geçişin baseline'da sekizinde, CP-004'te dördünde yapay değişim görülmüştür. Gerçek toplam mutlak hareket 4, baseline 638, CP-004 17'dir. CP-004'ün maksimum değişim hatası 3'tür.
+
+Her geçişte `delta_error = delta_FP - delta_FN` eşitliği doğrulanmıştır. Örneğin t072→t073: gerçek değişim 0, tahmin değişimi -3, delta_FP=-2 ve delta_FN=+1. t063 gibi sayım hatalarının birbirini dengelemesi mümkündür; bu analiz bireysel hücre takibi değildir. Blok grafiklerinin üst panelinde üç seri aynı doğrusal ölçektedir, alt panelde yalnızca TRA ve CP-004 yakınlaştırılmıştır.
+
+### 13.6. Nihai karşılaştırma ve genelleme
+
+| Veri grubu / yöntem | MAE | RMSE | Micro F1 (%) | Exact count (%) | Bias | Ortalama ms |
+|---|---:|---:|---:|---:|---:|---:|
+| Development / CP-004 | 1.50 | 1.816590 | 96.732026 | 30 | +1.50 | — |
+| Validation / CP-004 | 1.00 | 1.612452 | 95.278970 | 60 | +1.00 | 357.580300 |
+| Test / Baseline | 1920.733333 | 1936.676173 | 0.964489 | 0 | +1920.733333 | 2.241466 |
+| Test / CP-004 | 0.933333 | 1.154701 | 98.122066 | 26.666667 | +0.666667 | 376.793803 |
+
+Development için eşdeğer zaman ölçümü protokolü uygulanmadığından süre boş bırakılmıştır. Testte MAE azalması %99.951407, RMSE azalması %99.940377, FP azalması %99.955310, FN azalması %98.920863, mutlak bias azalması %99.965291, micro F1 artışı 97.157576 yüzde puan, zamansal MAE azalması %97.955975'tir. CP-004 işlem süresi baseline'ın 168.101521 katıdır. Baseline'a göre üstünlük, diğer gelişmiş yöntemlere karşı üstünlük anlamına gelmez.
+
+Test MAE ve micro F1 değerleri development/validation değerlerinden daha iyidir; exact count accuracy ise validation'dan düşüktür. Bu, seçilmiş bağımsız sekans üzerinde performansın korunduğunu destekler. Tek test sekansı, zamansal bağımlılık, marker tabanlı değerlendirme ve 15 karelik örneklem nedeniyle geniş biyolojik genelleme, istatistiksel bağımsızlık veya gerçek hücre sınırı doğruluğu iddia edilmez. Gelecekte farklı veri setleriyle dış doğrulama, daha seçici düşük kontrast tespiti ve zamansal tutarlılık araştırılabilir; mevcut test sonuçları üzerinden yeniden optimizasyon yapılmaz.
+
+### 13.7. Kaynak ve çıktı dosyaları
+
+| Modül | İşlev |
+|---|---|
+| `src/independent_test_evaluation.py` | Git erişim kapısı, sabit tahminlerin değerlendirilmesi |
+| `src/independent_test_error_analysis.py` | Instance bazlı denetim ve görseller |
+| `src/independent_test_temporal_analysis.py` | Blok içi zamansal değişim analizi |
+| `src/final_performance_comparison.py` | Veri grupları ve baseline iyileştirmesi |
+| `tests/test_final_evaluation.py` | 67 otomatik test |
+
+| CSV dosyası | Veri kaydı |
+|---|---:|
+| `test_predictions_locked.csv` | 30 |
+| `test_results.csv` | 15 |
+| `outputs/independent_test_results.csv` | 30 |
+| `outputs/independent_test_summary.csv` | 2 |
+| `outputs/independent_test_final_objects.csv` | 852 |
+| `outputs/independent_test_final_errors.csv` | 16 |
+| `outputs/independent_test_temporal_transitions.csv` | 24 |
+| `outputs/independent_test_temporal_summary.csv` | 8 |
+| `outputs/final_performance_by_group.csv` | 4 |
+| `outputs/final_baseline_improvements.csv` | 12 |
+| `outputs/final_test_paired_comparison.csv` | 15 |
+
+Görseller (Git dışında, tekrar üretilebilir): `outputs/figures/independent_test_errors/` (15 kare karşılaştırması + hata montajı), `outputs/figures/independent_test_temporal/` (3 blok grafiği), `outputs/figures/final_performance/` (2 karşılaştırma). Toplam 21 PNG.
+
+### 13.8. SHA-256 bütünlüğü
+
+| Dosya | SHA-256 |
+|---|---|
+| `selected_frames.csv` | `8a19b7dbbf5fe25bfbc88440e9f7cabcb42fcf99760ab853d47d8b9aef8d3c7a` |
+| `candidate_registry.json` | `6ad2c2b38bc696bfd2a47b4521c0847bc24196a91487dfcd562a39f460456d70` |
+| `final_pipeline.json` | `9c7fac8ec618294bd342360672de05108dd6569d9c391a37fd9233fa2f9528b9` |
+| `outputs/validation_predictions/provenance.json` | `8b7d1eeef293aa6fe4c4b446775089e58755fc35875b2cc0f66a7b6b4208fb97` |
+| `outputs/test_predictions/provenance.json` | `c4ef2273712d8b1cfda709e02f06b4d5f58962c8c4f8de0f0e3c9e7de98119d3` |
+| `test_predictions_locked.csv` | `5e9c91610a3f8036fe9394d21e1196d8c24f0a2508e61b2736858640c4dc7841` |
+| `test_results.csv` | `cc13ba87f911d482bacc1fca49b7045014259a2618b906352cc317419d95441d` |
+| `outputs/independent_test_results.csv` | `1a7c418b87123dc5d804620317715f3e25db1171307a302c83ac9adb847f6730` |
+| `outputs/independent_test_summary.csv` | `bcfc760b62ec6457ca5abaac49b9123df9736277d4962be48e03ac0734951efd` |
+| `outputs/independent_test_final_objects.csv` | `7d36307c52ae7dbe9cb17e6506261c9ad06c4bd8535d142d6276a15c952b6de5` |
+| `outputs/independent_test_final_errors.csv` | `2da9fff3e909417c8e46fd477ff548cf19d2b60a9f1ab3ad32f3669a855b8f39` |
+| `outputs/independent_test_temporal_transitions.csv` | `a9bc50c371d0cabdeefc050fc2a47b4fed7b198ade04779feec47bd1d9cf8e4d` |
+| `outputs/independent_test_temporal_summary.csv` | `3d7fefe6e4097e33db1ed3a94a593873f3925acbc93018b8b8107c0e4341fd8e` |
+| `outputs/final_performance_by_group.csv` | `6ec1fdda10d70dbbd90b68a0a1aa731ed98c56e389be2209461480507be5c3e9` |
+| `outputs/final_baseline_improvements.csv` | `49182b11079c1c1e4dd463701f74e75c237c3ad515bcb4e1d061e784a096c603` |
+| `outputs/final_test_paired_comparison.csv` | `011377b399dcb85679d126c37be560bd6733cf5e26e7bcb9fef4e661d7bba895` |
+
+### 13.9. Otomatik testler ve tekrar üretilebilirlik
+
+Yeni test paketi: 67/67 başarılı (3.81 s). Tam regresyon: 618/618 başarılı (16.98 s). Önceki testlerden gelen 91 bilinen scikit-image/NumPy `DeprecationWarning` (84 + 7) devam etmektedir; yeni uyarı yoktur. `pip check` başarılıdır. On modülün check-only kontrolleri ve yukarıdaki 16 SHA-256 kontrolü başarılıdır. Testler arasında Git ancestry, hash bozulması, %50 marker eşik sınırı, birebir eşleştirme, instance korunması, blok sınırları, sonuç tutarlılığı ve görüntü okumadan ön kontrol bulunur.
+
+Mevcut kayıtları doğrulama (yeni tahmin veya ham/referans görüntü okuması yok):
+
+```bash
+python -m src.candidate_registry --check-only
+python -m src.candidate_development_replay --check-only
+python -m src.candidate_validation_predictions --check-only
+python -m src.candidate_validation_evaluation --check-only
+python -m src.final_pipeline_selection --check-only
+python -m src.test_prediction_generation --check-only
+python -m src.independent_test_evaluation --check-only
+python -m src.independent_test_error_analysis --check-only
+python -m src.independent_test_temporal_analysis --check-only
+python -m src.final_performance_comparison --check-only
+python -m pytest tests/ -q
+python -m pip check
+```
+
+Sabit tahminleri yeniden değerlendirme ve grafikleri üretme (Commit 12 erişim koşulları sağlanmalı; yeni segmentasyon yok):
+
+```bash
+python -m src.independent_test_evaluation
+python -m src.independent_test_error_analysis
+python -m src.independent_test_temporal_analysis
+python -m src.final_performance_comparison
+```
+
+Mevcut sonuç CSV'leri farklı içerikle değiştirilmez. Grafikler tekrar üretilebilir. `test_prediction_generation` tam tahmin üretme komutu yeniden çalıştırılmamalıdır. Commit kapsamı: 4 kaynak modülü, 9 `outputs/` CSV'si, kökte 2 teslim CSV'si, 1 test dosyası ve README değişikliği (17 dosya).
+
+### 13.10. Sonraki aşama — Teslim gereksinimleri
+
+Algoritmik araştırma ve bağımsız test değerlendirmesi tamamlanmıştır. Sonraki aşamada orijinal ödev dokümanına göre gereksinim–uygulama–kanıt–teslim matrisi oluşturulacak, `experiments.csv` ve `validation_results.csv` teslim biçimleri, `main.ipynb`, bağımlılık/README talimatları, teknik rapor ve nihai teslim kapsamı denetlenecektir. Bu işlemler sabit algoritmayı, seçim kararını veya test tahminlerini değiştirmeyecektir.
