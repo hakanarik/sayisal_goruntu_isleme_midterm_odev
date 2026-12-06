@@ -1,0 +1,11 @@
+sequence,frame,filename,experiment_id,reference_count,predicted_count,absolute_error,no_overlap_references,mean_reference_coverage_pct,minimum_error_tie_count
+01,11,t011.tif,MX-TR-006-FL-002-TF,23,23,0,7,59.084161,3
+01,12,t012.tif,MX-TR-012-FL-006-FT,23,23,0,5,68.975489,6
+01,15,t015.tif,MX-TR-006-FL-002-FT,23,23,0,7,59.805108,2
+01,43,t043.tif,MX-TR-007-FL-015-FT,24,24,0,3,83.186527,2
+01,46,t046.tif,MX-TR-004-FL-009-FT,24,24,0,7,63.901260,6
+01,53,t053.tif,MX-TR-007-FL-015-FT,21,21,0,1,94.639337,6
+01,54,t054.tif,MX-TR-009-FL-006-FT,21,21,0,4,68.560188,5
+01,55,t055.tif,MX-TR-012-FL-009-FT,21,21,0,4,69.211948,4
+01,59,t059.tif,MX-TR-003-FL-015-FT,21,21,0,4,77.467726,2
+01,61,t061.tif,MX-TR-002-FL-015-FT,21,21,0,1,92.098515,3

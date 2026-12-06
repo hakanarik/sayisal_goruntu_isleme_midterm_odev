@@ -652,3 +652,458 @@ Veri seçimi değiştirilmemiştir.
     python -m pytest tests/test_transformations.py -v
 
     python -m pytest tests/ -q
+
+## Görüntü Filtreleme ve Birleşik Pipeline Deneyleri
+
+### Araştırma Amacı
+
+Görüntü filtreleme yöntemlerinin mikroskop
+görüntülerindeki yoğunluk dalgalanmaları,
+hücre yapıları ve segmentasyon başarısı
+üzerindeki etkilerini araştırmak.
+
+Görüntü dönüşümü ile filtrelemenin uygulanma
+sırasının hücre segmentasyonu ve sayımı
+üzerindeki etkisini deneysel olarak belirlemek.
+
+### Araştırma Soruları
+
+- Filtreleme sayım hatasını azaltabilir mi?
+- Filtreleme hücre parçalanmasını azaltabilir mi?
+- Güçlü filtreleme düşük yoğunluklu hücrelerin
+  kaybolmasına neden olabilir mi?
+- Görüntü kalite metrikleri segmentasyon
+  başarısını açıklayabilir mi?
+- Dönüşüm ve filtreleme sırası önemli midir?
+- En iyi pipeline görüntüye göre değişebilir mi?
+- Sayım doğruluğu segmentasyon doğruluğunu
+  tek başına temsil edebilir mi?
+
+### Filtre Konfigürasyonları
+
+| ID | Yöntem | Parametreler |
+|---|---|---|
+| FL-000 | Identity | Filtre yok |
+| FL-001 | Mean | 3x3 |
+| FL-002 | Mean | 5x5 |
+| FL-003 | Mean | 9x9 |
+| FL-004 | Gaussian | 3x3, sigma=0.8 |
+| FL-005 | Gaussian | 5x5, sigma=1.2 |
+| FL-006 | Gaussian | 9x9, sigma=2 |
+| FL-007 | Median | 3x3 |
+| FL-008 | Median | 5x5 |
+| FL-009 | Median | 9x9 |
+| FL-010 | Bilateral | d=5, sigmaColor=10, sigmaSpace=3 |
+| FL-011 | Bilateral | d=9, sigmaColor=20, sigmaSpace=5 |
+| FL-012 | Bilateral | d=9, sigmaColor=40, sigmaSpace=7 |
+| FL-013 | Non-local Means | h=3, template=7, search=21 |
+| FL-014 | Non-local Means | h=7, template=7, search=21 |
+| FL-015 | Non-local Means | h=12, template=7, search=21 |
+
+Toplam 16 filtre konfigürasyonu tanımlanmıştır.
+
+### Görüntü Kalite Analizi
+
+Filtrelerin görüntü üzerindeki etkisini
+değerlendirmek amacıyla aşağıdaki teşhis
+metrikleri kullanılmıştır:
+
+- Background Mean
+- Background Standard Deviation
+- Background Std Reduction
+- High-pass RMS
+- High-pass RMS Reduction
+- Edge Strength
+- Edge Strength Retention
+- Edge Cosine Similarity
+- Laplacian Variance
+- RMS Contrast
+- Local Contrast
+- Structural Similarity Index (SSIM)
+- Mean Absolute Pixel Change (MAPC)
+- Changed Pixel Ratio
+
+Her filtre, seçilmiş 10 development görüntüsü
+üzerinde değerlendirilmiştir.
+
+Toplam görüntü kalite analizi: 160.
+
+### Arka Plan Aday Bölgeleri
+
+Orijinal görüntü 32x32 piksel boyutlu
+bloklara ayrılmıştır.
+
+Ortalama yoğunluğu en düşük olan blokların
+yüzde 25'i arka plan adayı olarak seçilmiştir.
+
+Aynı görüntünün bütün filtre konfigürasyonlarında
+aynı arka plan bölgeleri kullanılmıştır.
+
+Bu bölgeler Ground Truth kullanılarak
+belirlenmemektedir.
+
+Seçilen bölgelerin tamamen hücresiz olduğu
+garanti edilmediği için gerçek arka plan
+yerine arka plan proxy bölgeleri olarak
+değerlendirilmektedir.
+
+### Kenar Koruma Analizi
+
+Görüntülere sigma=1.5 Gaussian yumuşatma
+uygulanarak Sobel gradyanları hesaplanmıştır.
+
+Sıfırdan büyük gradyan değerlerinin 95.
+yüzdelik dilimi ve üzerindeki pikseller
+güçlü gradyan bölgeleri olarak seçilmiştir.
+
+Bu bölgeler orijinal görüntü üzerinden
+belirlenmekte ve bütün filtre konfigürasyonlarında
+sabit tutulmaktadır.
+
+Güçlü gradyan bölgeleri hücre sınırlarının
+yanında hücre içi dokuları da içerebilir.
+
+Bu nedenle kenar koruma metrikleri doğrudan
+hücre sınırı doğruluğu olarak yorumlanmamaktadır.
+
+### Yüksek Frekans Analizi
+
+Orijinal veya filtrelenmiş görüntüden
+sigma=1.0 Gaussian ile yumuşatılmış görüntü
+çıkarılarak residual görüntü hesaplanmaktadır.
+
+Residual görüntünün arka plan aday bölgelerindeki
+RMS değeri yüksek frekanslı yoğunluk
+dalgalanmalarının göstergesi olarak kullanılmıştır.
+
+Gürültüsüz referans görüntüler bulunmadığından
+bu ölçüm gerçek gürültü miktarının kesin
+ölçümü olarak değerlendirilmemektedir.
+
+### Bağımsız Filtre Segmentasyon Deneyleri
+
+Deneylerde yalnızca filtre konfigürasyonu
+değiştirilmiştir.
+
+Sabit deney koşulları:
+
+- Görüntü dönüşümü: Yok
+- Threshold: Global Otsu
+- Connectivity: 8
+- Morfolojik işlem: Yok
+- Alan filtreleme: Yok
+- Watershed: Yok
+
+16 filtre x 10 development görüntüsü
+olmak üzere 160 segmentasyon gerçekleştirilmiştir.
+
+### Bağımsız Filtreleme Sonuçları
+
+| Yöntem | MAE |
+|---|---:|
+| Identity | 807.20 |
+| Mean 9x9 | 12.10 |
+| Gaussian 9x9 | 12.10 |
+| Median 9x9 | 22.30 |
+| Non-local Means h=12 | 27.50 |
+| Non-local Means h=3 | 805.80 |
+
+En düşük bağımsız filtre MAE değeri: 12.10.
+
+Baseline'a göre MAE azalması: yüzde 98.50.
+
+Filtreleme küçük bağlı bileşenlerin sayısını
+önemli ölçüde azaltmıştır.
+
+Ancak bazı filtrelerde örtüşmeyen referans
+bölgelerinin sayısı artmıştır.
+
+### Görüntü Kalitesi ve Segmentasyon İlişkisi
+
+Non-local Means h=3 konfigürasyonu yüksek
+frekanslı arka plan dalgalanmalarını güçlü
+biçimde azaltmasına rağmen mevcut Otsu
+segmentasyonunda anlamlı sayım iyileşmesi
+sağlamamıştır.
+
+Bu sonuç, görüntü kalite metriklerinin tek
+başına segmentasyon performansını belirlemek
+için yeterli olmadığını göstermektedir.
+
+Bu gözlem kullanılan veri ve deney
+koşullarıyla sınırlıdır.
+
+### Birleşik Pipeline Deneyleri
+
+Görüntü dönüşümü ve filtreleme işlemleri
+iki farklı sırada uygulanmıştır.
+
+TF:
+
+    Transformation
+    Filtering
+    Otsu Thresholding
+    Connected Components
+
+FT:
+
+    Filtering
+    Transformation
+    Otsu Thresholding
+    Connected Components
+
+Negatif dönüşüm uygulanan görüntüler
+segmentasyon öncesinde parlak ön plan
+polaritesine dönüştürülmektedir.
+
+### Birleşik Deney Konfigürasyonları
+
+| Deney grubu | Konfigürasyon |
+|---|---:|
+| Identity | 1 |
+| Yalnızca dönüşüm | 12 |
+| Yalnızca filtreleme | 15 |
+| TF | 180 |
+| FT | 180 |
+| Toplam | 388 |
+
+388 konfigürasyon, 10 development görüntüsü
+üzerinde değerlendirilmiştir.
+
+- Kontrol segmentasyonları: 280
+- TF segmentasyonları: 1800
+- FT segmentasyonları: 1800
+- Toplam segmentasyon: 3880
+- Eşleştirilmiş karşılaştırma: 1800
+
+Önceki bağımsız dönüşüm ve filtreleme
+deneylerinin sonuçları kontrol
+konfigürasyonlarıyla yeniden doğrulanmıştır.
+
+### İşlem Sırası Karşılaştırması
+
+| Sonuç | Karşılaştırma | Oran |
+|---|---:|---:|
+| FT daha düşük sayım hatası | 900 | %50.00 |
+| TF daha düşük sayım hatası | 435 | %24.17 |
+| Eşit sayım hatası | 465 | %25.83 |
+
+Eşit sonuçlar dışarıda bırakıldığında FT,
+karşılaştırmaların yüzde 67.42'sinde daha
+düşük sayım hatası üretmiştir.
+
+Bununla birlikte bütün yöntemler için
+geçerli tek bir optimum işlem sırası
+belirlenememiştir.
+
+### En İyi Sabit Birleşik Pipeline
+
+Experiment ID:
+
+    MX-TR-007-FL-015-FT
+
+İşlem sırası:
+
+    Non-local Means h=12
+    Log Transformation k=255
+    Otsu Thresholding
+    Connected Components
+
+| Metrik | Değer |
+|---|---:|
+| MAE | 1.80 |
+| Exact Count Accuracy | %20.00 |
+| Ortalama referans kapsaması | %87.88 |
+| Örtüşmeyen referans gözlemleri | 22 |
+| Toplam referans gözlemleri | 222 |
+
+Bu pipeline development kümesindeki
+388 konfigürasyon arasından MAE
+değerine göre belirlenmiştir.
+
+Nihai algoritma olarak seçilmemiştir.
+
+### Deney Aşamalarının Karşılaştırılması
+
+| Deney | MAE |
+|---|---:|
+| Baseline | 807.20 |
+| En iyi sabit dönüşüm | 596.10 |
+| En iyi sabit filtre | 12.10 |
+| En iyi sabit birleşik pipeline | 1.80 |
+
+Baseline'a göre en iyi birleşik pipeline
+MAE azalması yüzde 99.78'dir.
+
+Bu oran hücre tespit doğruluğunu değil,
+ortalama mutlak sayım hatasındaki
+göreceli azalmayı ifade etmektedir.
+
+### Count Oracle Analizi
+
+Her development görüntüsü için Ground Truth
+kullanılarak minimum sayım hatasına sahip
+pipeline belirlenmiştir.
+
+| Metrik | En iyi sabit pipeline | Count Oracle |
+|---|---:|---:|
+| MAE | 1.80 | 0.00 |
+| Tam doğru sayım | %20 | %100 |
+| Örtüşmeyen referans | 22 | 43 |
+| Referans kapsaması | %87.88 | %73.69 |
+
+Toplam 39 deney kaydı tam doğru sayım
+sonucuna ulaşmıştır.
+
+Count Oracle gerçek kullanım algoritması
+değildir. Ground Truth bilgisi gerektiren
+geriye dönük teorik bir karşılaştırmadır.
+
+Sayım hatasının sıfırlanması, bütün gerçek
+hücrelerin doğru tespit edildiğini
+garanti etmemektedir.
+
+### Çok Amaçlı Pareto Analizi
+
+Kalite odaklı amaçlar:
+
+- MAE minimizasyonu
+- Örtüşmeyen referans sayısı minimizasyonu
+- Referans kapsaması maksimizasyonu
+
+İşlem maliyeti odaklı analizde bunlara
+işlem süresi minimizasyonu eklenmiştir.
+
+Sonuçlar:
+
+- Kalite odaklı Pareto adayları: 13
+- İşlem maliyeti dahil Pareto adayları: 59
+
+Pareto kümesinde bulunmak bir pipeline'ın
+gerçek kullanım için yeterli olduğunu
+garanti etmemektedir.
+
+Mevcut kapsama metrikleri yanlış pozitif
+bölgeleri doğrudan cezalandırmamaktadır.
+
+### İşlem Süresi
+
+Filtreleme, görüntü dönüşümü ve segmentasyon
+süreleri deney türüne göre ayrı veya
+birleşik olarak kaydedilmiştir.
+
+Diskten görüntü okuma, referans maske okuma,
+sonuç değerlendirme ve grafik oluşturma
+işlem süresine dahil edilmemiştir.
+
+İşlem süreleri tek çalıştırmadan elde edilen
+ön ölçümlerdir.
+
+Donanım ve sistem yüküne bağlı olarak
+işlem süreleri ve süre içeren Pareto
+kümesi değişebilir.
+
+### Akademik Sınırlamalar
+
+- Deneyler aynı zaman serisinden seçilmiş
+  10 development görüntüsüyle sınırlıdır.
+- Deney kayıtları bağımsız mikroskop
+  görüntüleri olarak yorumlanmamalıdır.
+- GT/TRA anotasyonları kesin piksel seviyeli
+  segmentasyon maskeleri olarak kabul edilmez.
+- Referans örtüşmesi bire bir doğru nesne
+  tespiti anlamına gelmez.
+- Görüntü kalite metrikleri gerçek segmentasyon
+  doğruluğunun yerine geçmez.
+- En iyi development sonucu bağımsız test
+  performansını garanti etmez.
+- Oracle ve Pareto analizleri Ground Truth
+  bağımsız otomatik seçim algoritması değildir.
+
+### Veri Güvenliği
+
+Bütün filtreleme ve birleşik pipeline
+segmentasyon deneyleri yalnızca seçilmiş
+development görüntülerinde gerçekleştirilmiştir.
+
+Tahmin fonksiyonlarına Ground Truth
+verilmemektedir.
+
+Validation ve test görüntülerinde bu
+aşamada segmentasyon yapılmamıştır.
+
+Test referansları kullanılmamıştır.
+
+Veri seçimi değiştirilmemiştir.
+
+### Çalıştırma Komutları
+
+Filtre matematiksel doğrulamaları:
+
+    python -m src.filters
+
+Filtre karşılaştırma görselleri:
+
+    python -m src.filter_visualization
+
+Görüntü kalite analizi:
+
+    python -m src.filter_statistics
+
+Bağımsız filtre segmentasyon deneyleri:
+
+    python -m src.filter_experiment
+
+Birleşik pipeline smoke testi:
+
+    python -m src.filter_order_experiment --smoke
+
+Birleşik pipeline tam deneyi:
+
+    python -m src.filter_order_experiment
+
+Karşılaştırmalı performans analizi:
+
+    python -m src.filter_order_analysis
+
+### Sayısal Çıktılar
+
+- outputs/filter_image_statistics.csv
+- outputs/filter_statistics_summary.csv
+- outputs/filter_segmentation_results.csv
+- outputs/filter_segmentation_summary.csv
+- outputs/filter_order_registry.csv
+- outputs/filter_order_results.csv
+- outputs/filter_order_summary.csv
+- outputs/filter_order_paired_results.csv
+- outputs/filter_order_wins_by_frame.csv
+- outputs/filter_order_wins_by_transformation.csv
+- outputs/filter_order_wins_by_filter.csv
+- outputs/filter_order_oracle_results.csv
+- outputs/filter_order_oracle_summary.csv
+- outputs/filter_order_quality_pareto.csv
+- outputs/filter_order_runtime_pareto.csv
+
+### Görsel Çıktılar
+
+- outputs/figures/filters/t011_filters_full.png
+- outputs/figures/filters/t011_filters_zoom_512.png
+- outputs/figures/filters/t011_diagnostic_regions.png
+- outputs/figures/filters/filter_statistics_comparison.png
+- outputs/figures/filters/filter_order_comparison.png
+- outputs/figures/filters/filter_order_quality_tradeoff.png
+- outputs/figures/filters/filter_order_oracle.png
+
+### Otomatik Testler
+
+| Test kapsamı | Test sayısı |
+|---|---:|
+| Filter Pipeline | 45 |
+| Filter Order Analysis | 22 |
+| Yeni testler | 67 |
+| Önceki testler | 143 |
+| Toplam proje testleri | 210 |
+
+    python -m pytest tests/test_filter_pipeline.py tests/test_filter_order_analysis.py -v
+
+    python -m pytest tests/ -q
