@@ -96,3 +96,67 @@ saklanmaktadir.
 
 Veri seti testleri icin orijinal veri setinin
 data/Fluo-N2DH-GOWT1/ altinda bulunmasi gerekmektedir.
+
+## Deterministik Veri Secimi
+
+Random seed: 31426 (29400 + 2026)
+
+Veri secimi Python random.Random kullanilarak
+deterministik bicimde gerceklestirilmektedir.
+
+### Secilen Goruntuler
+
+Development (Sequence 01):
+11, 12, 15, 43, 46, 53, 54, 55, 59, 61
+
+Validation (Sequence 01):
+21, 24, 31, 71, 90
+
+Test (Sequence 02):
+- Block 1: 008-012
+- Block 2: 059-063
+- Block 3: 071-075
+
+### Zamansal Bosluk Kurallari
+
+Development ve validation kumelerindeki her kare
+cifti arasinda en az 5 kullanilmayan kare bulunur.
+
+Test bloklari arasinda en az 5 kullanilmayan
+kare bulunur.
+
+Gerceklesen minimum development-validation
+boslugu: 5 kare.
+
+Test bloklari arasindaki bosluklar: 46 ve 7 kare.
+
+### Veri Seciminin Calistirilmasi
+
+    python -m src.selection
+
+### Veri Seciminin Gorsellestirilmesi
+
+    python -m src.selection_visualization
+
+Grafik outputs/figures/frame_selection.png
+konumunda olusturulur.
+
+### Veri Butunlugu
+
+Secilen 30 goruntu selected_frames.csv
+dosyasinda saklanmaktadir.
+
+SHA-256:
+
+    8a19b7dbbf5fe25bfbc88440e9f7cabcb42fcf99760ab853d47d8b9aef8d3c7a
+
+Mevcut veri seciminin farkli bir secimle
+degistirilmesine izin verilmez.
+
+### Dogrulama
+
+- 13 otomatik veri secimi kurali
+- 20 veri secimi testi
+- Toplam 37 otomatik test
+- Test referanslari kullanilmamistir.
+
