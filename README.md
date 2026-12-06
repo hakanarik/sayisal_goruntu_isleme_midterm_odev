@@ -2760,3 +2760,15 @@ Eksik teslim CSV'leri, kaynak kayıtları mevcut ve hash kontrolleri başarılı
 Yerel terminal kayıtları: 27 yeni test (18 uyarı, 2,23 s); orijinal ortam 694/694 (109 uyarı, 24,47 s); temiz macOS ortamı 694/694 (109 uyarı, 34,93 s); iki ortamda pip check PASS; 17 bağımlılık sürümü ve import PASS. 109 uyarının tümü scikit-image grayreconstruct/NumPy deprecation uyarısıdır; önceki 91 uyarıya gerçek pipeline testlerinden 18 uyarı eklenmiştir. Her iki ortamda her iki notebook modu 19/19 hücre, sıfır hata; temiz kernel ayrı Python yorumlayıcısına bağlanmıştır. CP-004 t011 ara aşama ölçümleri ve nihai label hash'i birebir eşleşmiştir. Son Git diff kontrollerinde dondurulmuş algoritma, tahmin paketi ve orijinal requirements değişmemiştir.
 
 Bu kanıt aynı macOS bilgisayarında iki bağımsız Python ortamını ve örnek CP-004 çıktısını kapsar. Bütün tarihsel grid deneyleri temiz ortamda baştan çalıştırılmadı; Windows/Linux testi ve öğretim elemanının depo erişimi henüz doğrulanmadı. Teknik PDF, zorunlu tablo/şekiller ve kaynakça Commit 17; nihai teslim denetimi Commit 18 kapsamındadır. Veri görüntüleri içeren rapor ve çalıştırılmış notebook çıktıları özel teslim içindir, GitHub'a yüklenmez.
+
+## Commit 17 — Akademik teknik rapor ve kaynak doğrulaması
+
+Veri kaynağı: CTC Fluo-N2DH-GOWT1 v1 eğitim arşivi, https://doi.org/10.5281/zenodo.15608211; katalog https://celltrackingchallenge.net/2d-datasets/. Arşiv MD5 `ac11ba7b39fddcaf27fc1998eaa5f76c` resmi kayıtla eşleşmiştir. CC BY 4.0 lisansına rağmen ödev §18.5 daha sıkı paylaşım koşulu getirir. Projenin bağımsız test alt kümesi CTC'nin resmi yarışma test kümesi değildir.
+
+Özel teslim PDF'si `Hakan_Arik_Goruntu_Isleme_Rapor.pdf`: 8 ana metin + 1 kaynakça + 8 ek = 17 sayfa; 5 tablo, 6 numaralı şekil, 9 tartışma sorusu ve 19 kaynak. SHA-256 `588711e6afa849b13873e6b4621630132ea0315fd100c48fbbb8a5b6d0349c32`. PDF, DOCX, mikroskopi görselleri, arşivler ve çalıştırılmış özel Notebook kopyaları GitHub'a eklenmez.
+
+Yüklenen tam seçim CSV'si 30×6 ve deney indeksi 5861×40 tarihsel hash'lerle eşleşmiştir. Tablo 1 30/30 kare ve Tablo 2 28/28 MAE satırı doğrulanmıştır. 57618 kaynak kare kaydı (100 oracle kaydı dahil) bağımsız algoritma veya örnek sayısı değildir. Validation/test metrikleri sabit kayıtlarla karşılaştırılmıştır. Şekil 4 gerçek dondurulmuş kaynaklarla üretilen t011 PNG'sidir: 23 instance, 57787 piksel, sıfır fallback; tarihsel label hash PASS.
+
+CP-004 test MAE 0,9333, RMSE 1,1547, bias +0,6667, tam sayım 4/15, marker micro F1 0,981221 (418 TP, 13 FP, 3 FN). Baseline MAE 1920,7333; azalma %99,9514. Süre 376,794 ms ve 2,241 ms; marker F1 resmi CTC DET/SEG/TRA veya tam piksel segmentasyon skoru değildir.
+
+Commit 16 `5bba6dc`: 694 test, iki macOS ortamı ve iki Notebook modu PASS. Commit 17 yalnız README ve uygunluk matrisi Revizyon 5 güncellemesidir. Kilitli araştırma dosyaları değişmez. Biçimsel isim sapması, test sonrası tamamlayıcı deneylerin kabulü, NPZ paylaşımının §18.5 kapsamındaki kabulü ve diğer platformların doğrulanmamış olması açıkça belgelenir. Öğretim elemanının GitHub erişimi ve ders teslimi öğrenci tarafından tamamlanır. Commit 18 nihai denetim için ayrılmıştır.
