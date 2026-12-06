@@ -1,0 +1,5 @@
+mask_policy,improved,unchanged,worsened,mean_f1,added,delta_tp,delta_fp
+WR-000,0,34,0,0.897143,0,0,0
+WR-001,12,3,19,0.889198,600,188,412
+WR-002,13,4,17,0.898344,413,186,227
+WR-003,12,19,3,0.899397,202,103,99

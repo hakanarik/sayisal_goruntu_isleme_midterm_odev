@@ -1107,3 +1107,443 @@ Karşılaştırmalı performans analizi:
     python -m pytest tests/test_filter_pipeline.py tests/test_filter_order_analysis.py -v
 
     python -m pytest tests/ -q
+
+## Adaptive Dual Thresholding ve Zayıf Hücre Kurtarma
+
+### Araştırmanın Amacı
+
+Tek eşikli segmentasyon yöntemlerinin düşük yoğunluklu
+hücreleri kaçırması ve hücre bölgelerini parçalı biçimde
+tespit etmesi nedeniyle otomatik çift eşikleme yöntemleri
+geliştirilmiştir.
+
+Düşük ve yüksek eşik değerleri her görüntünün kendi
+yoğunluk dağılımından otomatik olarak hesaplanmaktadır.
+
+Tahmin sırasında Ground Truth bilgisi kullanılmamaktadır.
+
+### Eşikleme Konfigürasyonları
+
+| ID | Yöntem | Parametre |
+|---|---|---|
+| TH-000 | Otsu kontrolü | Tek eşik |
+| TH-001 | Multi-Otsu | 3 sınıf |
+| TH-002 | Otsu Ratio | 0.35 |
+| TH-003 | Otsu Ratio | 0.50 |
+| TH-004 | Otsu Ratio | 0.75 |
+| TH-005 | Li + Otsu | Otomatik |
+| TH-006 | Percentiles | P90 ve P98 |
+| TH-007 | Background Statistics | k=2 ve k=4 |
+| TH-008 | Nested Otsu | Otomatik |
+
+TH-000 tek eşikli kontrol konfigürasyonudur.
+
+TH-001 ile TH-008 arasındaki yöntemler çift eşik
+hesaplaması yapmaktadır.
+
+Otsu Ratio yöntemlerinde düşük eşik, görüntünün minimum
+yoğunluğu ile Otsu eşiği arasındaki mesafe üzerinden
+hesaplanmaktadır.
+
+Background Statistics yönteminde Otsu eşiğinin altında
+veya eşit yoğunluğa sahip pikseller arka planın
+yaklaşık temsilcisi olarak kullanılmaktadır.
+
+### Piksel Sınıflandırması
+
+I: Piksel yoğunluğu
+
+TL: Otomatik hesaplanan düşük eşik
+
+TH: Otomatik hesaplanan yüksek eşik
+
+- Background: I <= TL
+- Weak foreground: TL < I <= TH
+- Strong foreground: I > TH
+
+Eşik değerlerinin geçerli olmadığı durumlarda fallback
+mekanizması uygulanır ve nedeni kaydedilir.
+
+Sabit yoğunluklu görüntüler ayrıca kontrol edilir.
+
+### Segmentasyon Politikaları
+
+- LOW: Düşük eşik üzerindeki bütün pikseller.
+- HIGH: Yüksek eşik üzerindeki bütün pikseller.
+- HYSTERESIS: Güçlü piksel içeren düşük eşik bileşenleri.
+
+Hysteresis işlemi varsayılan olarak 8-komşuluk
+bağlantısallığı kullanmaktadır.
+
+Klasik Hysteresis, güçlü çekirdeği bulunmayan bağımsız
+zayıf hücreleri kaybedebilir.
+
+Bu nedenle ek bir zayıf hücre kurtarma mekanizması
+geliştirilmiştir.
+
+### Zayıf Hücre Kurtarma Politikaları
+
+| ID | Adaptif alan | Geometrik doluluk | Yerel kontrast |
+|---|---|---|---|
+| WR-000 | Hayır | Hayır | Hayır |
+| WR-001 | Evet | Hayır | Hayır |
+| WR-002 | Evet | Evet | Hayır |
+| WR-003 | Evet | Evet | Evet |
+
+WR-000, kurtarma uygulanmamış Hysteresis kontrolüdür.
+
+Alan kriterleri mevcut görüntünün tespit edilen
+bileşenlerinden adaptif olarak belirlenmektedir.
+
+Geometrik doluluk ve yerel kontrast kriterleri,
+gürültü bileşenlerinin hücre olarak kabul edilmesini
+azaltmayı amaçlamaktadır.
+
+Kurtarma işlemi mevcut Hysteresis maskesini korur.
+
+### Marker-Based Hücre Tespit Değerlendirmesi
+
+GT/TRA anotasyonları hücre tespiti ve sayım
+değerlendirmesinde kullanılmıştır.
+
+Bir tahmin bileşeninin bir referans hücreyle
+eşleşebilmesi için referans bölgesinin yüzde 50'sinden
+fazlasını kapsaması gerekmektedir.
+
+Maximum bipartite matching kullanılarak bire bir
+eşleşme sağlanmaktadır.
+
+- TP: Eşleştirilen tahmin ve referans çiftleri.
+- FP: Eşleşmeyen tahmin bileşenleri.
+- FN: Eşleşmeyen referans hücreler.
+
+Bu yaklaşım birleşmiş veya parçalanmış hücrelerin
+birden fazla doğru tespit olarak sayılmasını önler.
+
+Hesaplanan metrikler:
+
+- Marker Precision
+- Marker Recall
+- Marker F1
+- Mean Absolute Error (MAE)
+- Root Mean Squared Error (RMSE)
+- Bias
+- Exact Count Accuracy
+- Reference Region Coverage
+
+GT/TRA bölgeleri kesin hücre sınırı anotasyonları
+olarak değerlendirilmemektedir.
+
+Marker F1 ve referans bölgesi kapsaması, piksel
+seviyesindeki Dice veya IoU ile eşdeğer değildir.
+
+### Deneysel Tasarım
+
+Tüm deneyler seçilmiş 10 development görüntüsü
+üzerinde gerçekleştirilmiştir.
+
+| Deney | Konfigürasyon | Değerlendirme |
+|---|---:|---:|
+| Eşik diagnostikleri | 45 | 450 |
+| LOW/HIGH/HYSTERESIS | 135 | 1350 |
+| İlk zayıf hücre kurtarma | 24 | 240 |
+| Birleşik çift eşikleme | 3492 | 34920 |
+| Birleşik kurtarma | 136 | 1360 |
+
+Birleşik çift eşikleme deneyinde 388 ön işleme
+konfigürasyonu ile 9 eşikleme konfigürasyonu
+karşılaştırılmıştır.
+
+Birleşik kurtarma deneyinde deterministik kriterlerle
+seçilmiş 34 temel pipeline ve 4 kurtarma politikası
+değerlendirilmiştir.
+
+Aday seçimi development performansına dayanmaktadır.
+
+Bütün olası kurtarma konfigürasyonlarının global
+optimumunun bulunduğu iddia edilmemektedir.
+
+Tekrarlanan 34 WR-000 kontrol konfigürasyonu
+birleşik analizde çıkarılmıştır.
+
+Sonuç olarak:
+
+- 3594 benzersiz pipeline konfigürasyonu
+- 35940 benzersiz deney değerlendirmesi
+- 44 Pareto-optimal konfigürasyon
+
+Buradaki benzersizlik pipeline konfigürasyonlarının
+kimliklerine dayanmaktadır. Farklı konfigürasyonlar
+aynı segmentasyon maskesini üretebilir.
+
+### Önceki Deneylerle Regresyon Uyumluluğu
+
+Birleşik deneylerde TH-000 kontrolü, Commit 07 ile
+uyumluluğu korumak için OpenCV Otsu kullanmaktadır.
+
+Diğer eşikleme yöntemlerinde mevcut scikit-image
+tabanlı eşik hesaplama yaklaşımı korunmuştur.
+
+Farklı Otsu implementasyonlarının eşik değerlerinde
+oluşturabileceği farklılıklar regresyon kontrolleriyle
+tespit edilmektedir.
+
+Regresyon kontrol sonuçları:
+
+- Commit 07 kontrolleri: 3880/3880
+- Önceki maske deneyleri: 450/450
+- Birleşik kurtarma, Adım 5A: 340/340
+- Birleşik kurtarma, Adım 4: 240/240
+
+### Deneysel Sonuçlar
+
+| Metrik | Hysteresis Grid | Combined Grid |
+|---|---:|---:|
+| En düşük sabit MAE | 0.80 | 0.70 |
+| En yüksek sabit Micro F1 | 93.3628% | 93.8053% |
+| En yüksek sabit Macro F1 | 93.4331% | 93.8775% |
+| Count Oracle MAE | 0.00 | 0.00 |
+| Macro F1 Oracle | 94.6300% | 95.0597% |
+
+Her sütundaki en iyi MAE ve F1 değerlerinin aynı
+pipeline tarafından elde edilmesi zorunlu değildir.
+
+### En Yüksek Marker F1 Konfigürasyonu
+
+- Pipeline: MX-TR-007-FL-015-FT
+- Filtre: Non-local Means
+- Filtre parametresi: h=12
+- Template window: 7
+- Search window: 21
+- Dönüşüm: Logarithmic Transformation
+- Log parametresi: k=255
+- İşlem sırası: Filter -> Transformation
+- Eşikleme: TH-004
+- Kurtarma: WR-001 veya WR-002
+
+| Metrik | Sonuç |
+|---|---:|
+| Referans hücre gözlemleri | 222 |
+| Tahmin edilen nesneler | 230 |
+| TP | 212 |
+| FP | 18 |
+| FN | 10 |
+| Marker Precision | 92.1739% |
+| Marker Recall | 95.4955% |
+| Marker F1 Micro | 93.8053% |
+| Marker F1 Macro | 93.8775% |
+| MAE | 1.20 |
+| RMSE | 1.414214 |
+| Reference Region Coverage | 97.394948% |
+
+### Kurtarma Politikalarının Karşılaştırılması
+
+WR-000 kontrolüne göre 34 temel pipeline üzerinde
+elde edilen sonuçlar:
+
+| Politika | İyileşen | Değişmeyen | Kötüleşen | Ortalama F1 |
+|---|---:|---:|---:|---:|
+| WR-000 | 0 | 34 | 0 | 89.7143% |
+| WR-001 | 12 | 3 | 19 | 88.9198% |
+| WR-002 | 13 | 4 | 17 | 89.8344% |
+| WR-003 | 12 | 19 | 3 | 89.9397% |
+
+| Politika | Ek bileşen | Delta TP | Delta FP |
+|---|---:|---:|---:|
+| WR-001 | 600 | 188 | 412 |
+| WR-002 | 413 | 186 | 227 |
+| WR-003 | 202 | 103 | 99 |
+
+Bu toplamlar farklı pipeline'larda tekrarlanan
+deneysel hücre gözlemlerini içermektedir.
+
+Benzersiz biyolojik hücre sayıları değildir.
+
+Geometrik kriterler yanlış pozitiflerin azaltılmasında
+faydalı bulunmuştur.
+
+Yerel kontrast kriteri daha korumacı davranmakta,
+ancak bazı doğru tespitlerin de kaybedilmesine
+neden olabilmektedir.
+
+Kurtarma politikasının her görüntü için zorunlu
+olması gerektiği sonucuna ulaşılmamıştır.
+
+### Oracle Analizi
+
+Count Oracle ve F1 Oracle ayrı amaç fonksiyonları
+kullanılarak hesaplanmıştır.
+
+Oracle, her görüntü için gerçek referans bilgisinden
+yararlanarak mevcut adaylar arasındaki en iyi
+sonucu seçmektedir.
+
+Oracle gerçek hayatta kullanılabilir bir tahmin
+algoritması değildir.
+
+Mevcut aday uzayının development kümesindeki
+teorik performans sınırını göstermektedir.
+
+En iyi sabit Macro F1 ile birleşik Macro F1 Oracle
+arasındaki fark yaklaşık 1.18 yüzde puanıdır.
+
+### Pareto Analizi
+
+Birleşik deney sonuçları üç amaç fonksiyonu
+kullanılarak değerlendirilmiştir:
+
+- Minimum MAE
+- Minimum False Positive
+- Minimum False Negative
+
+3594 konfigürasyon içerisinden 44 Pareto-optimal
+konfigürasyon elde edilmiştir.
+
+Aynı amaç fonksiyonu değerlerine sahip farklı
+konfigürasyonlar korunmuştur.
+
+Pareto-optimal olmak tek başına bir yöntemin
+kullanılabilir veya yeterince doğru olduğunu
+göstermemektedir.
+
+Nihai aday seçiminde minimum kalite kriterleri
+ayrıca değerlendirilmelidir.
+
+### Akademik Sınırlamalar
+
+Bütün performans sonuçları development kümesinden
+elde edilmiştir.
+
+Development kümesinin yalnızca 10 görüntüden
+oluşması ve görüntülerin zamansal ilişkisi
+nedeniyle genelleme performansı henüz kanıtlanmamıştır.
+
+35940 deney değerlendirmesi, 35940 bağımsız
+görüntü veya biyolojik örnek anlamına gelmemektedir.
+
+Nihai otomatik pipeline seçim mekanizması henüz
+tamamlanmamıştır.
+
+Test kümesi üzerinde performans değerlendirmesi
+yapılmamıştır.
+
+Bu aşamada morfolojik işlemler ve nihai bağlı
+bileşen alan filtrelemesi uygulanmamıştır.
+
+Zayıf hücre kurtarma sırasında kullanılan adaptif
+alan kriterleri bu kapsamın dışındadır.
+
+### Çalıştırma Komutları
+
+Matematiksel eşikleme kontrolleri:
+
+    python -m src.thresholds
+
+Eşikleme diagnostikleri ve histogramlar:
+
+    python -m src.threshold_visualization
+
+Segmentasyon politikalarının karşılaştırılması:
+
+    python -m src.threshold_mask_experiment
+
+Bağımsız zayıf hücre kurtarma:
+
+    python -m src.weak_cell_recovery
+
+Birleşik çift eşikleme preflight:
+
+    python -m src.dual_threshold_grid --preflight
+
+Hedefli Otsu regresyon preflight:
+
+    python -m src.dual_threshold_grid --preflight --preflight-frame 15
+
+Birleşik çift eşikleme deneyleri:
+
+    python -m src.dual_threshold_grid
+
+Birleşik kurtarma preflight:
+
+    python -m src.dual_threshold_recovery_grid --preflight
+
+Birleşik kurtarma deneyleri:
+
+    python -m src.dual_threshold_recovery_grid
+
+Karşılaştırmalı analiz:
+
+    python -m src.dual_threshold_analysis
+
+### Sayısal Çıktılar
+
+- outputs/threshold_diagnostics.csv
+- outputs/threshold_diagnostics_summary.csv
+- outputs/threshold_mask_results.csv
+- outputs/threshold_mask_summary.csv
+- outputs/weak_recovery_candidates.csv
+- outputs/weak_recovery_results.csv
+- outputs/weak_recovery_summary.csv
+- outputs/dual_threshold_grid_results.csv
+- outputs/dual_threshold_grid_summary.csv
+- outputs/dual_recovery_grid_registry.csv
+- outputs/dual_recovery_grid_results.csv
+- outputs/dual_recovery_grid_summary.csv
+- outputs/dual_recovery_grid_candidates.csv
+- outputs/dual_analysis_summary.csv
+- outputs/dual_analysis_pareto.csv
+- outputs/dual_analysis_oracle.csv
+- outputs/dual_analysis_oracle_summary.csv
+- outputs/dual_analysis_recovery_policies.csv
+
+### Görsel Çıktılar
+
+Görseller outputs/figures/thresholds/ altında
+oluşturulmaktadır.
+
+- Ön işleme karşılaştırmaları
+- Eşikleme histogramları
+- LOW/HIGH/HYSTERESIS maskeleri
+- Zayıf hücre kurtarma karşılaştırmaları
+- dual_analysis_pareto.png
+- dual_analysis_policies.png
+- dual_analysis_oracle.png
+
+Görsel çıktılar GitHub deposuna yüklenmemektedir.
+İlgili modüller çalıştırılarak yeniden üretilebilir.
+
+### Veri Güvenliği ve Tekrarlanabilirlik
+
+Bütün yeni segmentasyon deneyleri yalnızca
+development kümesi üzerinde gerçekleştirilmiştir.
+
+Tahmin fonksiyonları Ground Truth bağımsızdır.
+
+Ground Truth yalnızca tahmin sonuçlarının
+değerlendirilmesinde kullanılmıştır.
+
+Validation ve test görüntüleri üzerinde bu aşamada
+segmentasyon yapılmamıştır.
+
+Test referanslarına erişilmemiştir.
+
+Veri seçimi ve random seed değiştirilmemiştir.
+
+Oracle sonuçları gerçek tahmin performansı
+olarak sunulmamaktadır.
+
+### Otomatik Testler
+
+Yeni test dosyası:
+
+    tests/test_dual_thresholds.py
+
+Yeni testler: 60
+
+Önceki regresyon testleri: 210
+
+Toplam proje testleri: 270
+
+    python -m pytest tests/test_dual_thresholds.py -v
+
+    python -m pytest tests/ -q

@@ -1,0 +1,4 @@
+scope,configurations,evaluations,best_fixed_mae,best_fixed_f1_micro,best_fixed_f1_macro,count_oracle_mae,f1_oracle_macro
+hysteresis_grid,3492,34920,0.800000,0.933628,0.934331,0.000000,0.946300
+recovery_grid,136,1360,0.700000,0.938053,0.938775,0.000000,0.948377
+combined_unique,3594,35940,0.700000,0.938053,0.938775,0.000000,0.950597
