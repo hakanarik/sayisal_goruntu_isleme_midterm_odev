@@ -2107,3 +2107,136 @@ Grafikler: `outputs/figures/object_errors/` altında 16 hata paneli ve `error_ov
 ### 10.13. Testler ve bilinen bağımlılık uyarısı
 
 `tests/test_targeted_correction.py`: 78 yeni test, 78 başarılı (1,95 s). Tam regresyon: 411 başarılı (10,95 s), başarısız test yok. macOS / Python 3.14.6 / pytest 9.2.0 ortamında 7 `DeprecationWarning` görüldü: scikit-image `morphology/grayreconstruct.py:216`, `rec_img.shape = ...` kullanımının NumPy 2.5'te deprecated olması. Uyarılar `test_watershed_smoke` sırasında oluşur; mevcut testleri başarısız kılmaz. Bağımlılıklar değiştirilmedi ve uyarılar bastırılmadı. Gelecekteki NumPy/scikit-image sürüm yükseltmelerinde regresyon kontrolü yapılmalıdır. `pip check` başarılı, seçim hash'i değişmedi. Commit kapsamı: 10 yeni kaynak modülü, 28 yeni CSV, 1 yeni test dosyası ve README güncellemesi.
+
+## Commit 11 — Candidate Pipeline Selection and Validation
+
+### 11.1. Amaç ve deney protokolü
+
+Bu aşamada development deneyleri tamamlanmış dört sabit aday, önceden belirlenen validation kümesinde karşılaştırılmıştır. Yeni parametre taraması veya validation sonucuna göre algoritma değişikliği yapılmamıştır. Aday kayıtları `candidate_registry.json`, nihai seçim `final_pipeline.json` içinde tutulur. Kaynak başlangıç commit'i `ab1d637` ve seed 31426'dır.
+
+- Development: Sequence 01, 10 kare (11, 12, 15, 43, 46, 53, 54, 55, 59, 61).
+- Validation: Sequence 01, 5 kare (21, 24, 31, 71, 90).
+- Test: Sequence 02, 15 kare (8–12, 59–63, 71–75); bu commit kapsamında işlenmemiştir ve test referansları okunmamıştır.
+
+Validation ve development aynı zaman serisinden geldiğinden bağımsız biyolojik örnekler olarak yorumlanamaz. Validation referans sayıları daha önce veri inceleme aşamasında belirlenmiş olmakla birlikte burada adayların bütün instance tahminleri, validation referans görüntüleri ile eşleştirme yapılmadan önce saklanmıştır.
+
+### 11.2. Aday pipeline'lar
+
+Ortak ön işleme: `MX-TR-007-FL-015-FT` (NLM h=12, ardından log dönüşümü k=255), TH-004 adaptif çift eşikleme (0,75 oranı), hysteresis ve WR-002 weak recovery. Tüm adaylar MP-001 tabanını kullanır.
+
+| Aday | İşlem sırası | Morfoloji | Geometri | Watershed | Annular | Karmaşıklık sırası |
+|---|---|---|---|---|---|---:|
+| CP-001 | M_ONLY | MA-003 | GF-000 | WS-000 | AR-000 | 1 |
+| CP-002 | MG | MO-003 | GF-005 | WS-000 | AR-000 | 2 |
+| CP-003 | MG | MO-003 | GF-005 | WS-007 | AR-000 | 3 |
+| CP-004 | MG | MO-003 | GF-005 | WS-007 | AR-012 | 4 |
+
+`candidate_pipeline.py` ham uint8 görüntü ve aday ID'sinden referanstan bağımsız int32 instance label map ve hücre sayısı üretir. Sayım benzersiz pozitif etiketler üzerinden yapılır; temas eden farklı instance etiketleri birleştirilmez. Binary bileşenlerde 8-bağlantılılık kullanılır. Adaptif morfoloji/geometri açıkça abstain ederse ilgili aşamanın girişi korunur ve fallback kaydedilir. Watershed/Annular kendi identity fallback kurallarını kullanır. Beklenmeyen hata deneyi durdurur; sıfır tahminle örtülmez.
+
+### 11.3. Development replay
+
+Dört adayın 10 development görüntüsünde toplam 40 tahmini yeniden üretilmiştir. 40/40 geçmiş metrik karşılaştırması başarılı, yeni fallback yoktur. Geçmiş maskeler saklanmadığı için geçmiş deneylerle piksel düzeyinde eşitlik iddia edilmez; mevcut sayısal kayıtlarla uyum doğrulanır. Replay çıktılarındaki label SHA-256 değerleri daha sonraki preflight ve warm-up kontrollerinde kullanılmıştır.
+
+| Aday | TP | FP | FN | MAE | RMSE | Marker Micro F1 | Exact count (%) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| CP-001 | 213 | 12 | 9 | 0,70 | 0,836660 | 0,953020 | 30 |
+| CP-002 | 213 | 7 | 9 | 1,20 | 1,341641 | 0,963801 | 10 |
+| CP-003 | 217 | 7 | 5 | 0,80 | 0,894427 | 0,973094 | 20 |
+| CP-004 | 222 | 15 | 0 | 1,50 | 1,816590 | 0,967320 | 30 |
+
+### 11.4. Validation tahminleri ve zaman protokolü
+
+Beş validation görüntüsünde dört aday için 20 kalıcı instance haritası oluşturulmuştur. Aday başına bir development warm-up, görüntü başına üç zaman ölçümü: toplam 4 warm-up, 60 zaman kaydı. Tüm 20 tekrar grubu etiket düzeyinde deterministiktir. Fallback oluşmamıştır. İşlem süresi ham görüntü belleğe yüklendikten sonra `predict_candidate` çağrısının tamamını kapsar; dosya I/O, referans değerlendirmesi ve figür üretimi hariçtir. Ortak ara sonuç önbelleği kullanılmamış, aday yürütme sırası kare indeksine göre döndürülmüştür. Süreler bu yerel donanım ve yazılım ortamına aittir.
+
+`outputs/validation_predictions/` paketi 20 sıkıştırılmış NPZ, `manifest.csv` (20 veri kaydı), `timings.csv` (60 veri kaydı) ve `provenance.json` içerir. Ham piksel, instance etiketi, NPZ, tablolar, giriş kayıtları ve ilgili kaynak dosyalarının hash'leri tutulur. Mevcut paket farklı bir içerikle yeniden yazılmaz. Değerlendirme öncesi paket bütünlüğü ve ham görüntü hash'leri doğrulanır.
+
+### 11.5. Validation sonuçları
+
+Referans toplamı her aday için 114 gözlemdir. TRA marker eşleştirmesi, tek tahmin nesnesinin referans marker alanının kesin olarak %50'sinden fazlasını kapsaması ve bire bir maksimum kardinalite eşleştirmesi ile değerlendirilir. Marker F1 tam hücre sınırı segmentasyon metriği, Dice veya SEG skoru değildir.
+
+| Aday | TP | FP | FN | MAE | RMSE | Micro F1 | Macro F1 | Precision | Recall | Bias | Exact count (%) | Ortalama ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| CP-001 | 108 | 8 | 6 | 1,20 | 1,549193 | 0,939130 | 0,939817 | 0,931034 | 0,947368 | +0,40 | 20 | 166,6 |
+| CP-002 | 106 | 3 | 8 | 1,80 | 1,949359 | 0,950673 | 0,951277 | 0,972477 | 0,929825 | -1,00 | 0 | 132,7 |
+| CP-003 | 108 | 3 | 6 | 1,40 | 1,483240 | 0,960000 | 0,960540 | 0,972973 | 0,947368 | -0,60 | 0 | 187,5 |
+| CP-004 | 111 | 8 | 3 | 1,00 | 1,612452 | 0,952790 | 0,952576 | 0,932773 | 0,973684 | +1,00 | 60 | 357,6 |
+
+| Kare | Referans | CP-001 | CP-002 | CP-003 | CP-004 |
+|---|---:|---:|---:|---:|---:|
+| t021 | 24 | 24 | 21 | 22 | 24 |
+| t024 | 24 | 23 | 22 | 22 | 24 |
+| t031 | 24 | 23 | 22 | 23 | 24 |
+| t071 | 21 | 22 | 22 | 22 | 24 |
+| t090 | 21 | 24 | 22 | 22 | 23 |
+| Toplam | 114 | 116 | 109 | 111 | 119 |
+
+CP-004, CP-003'e kıyasla validation'da 8 ek instance, net 3 TP ve 5 FP artışı, 3 FN azalması üretmiştir. MAE 1,40'tan 1,00'a düşmüş, Micro F1 0,960000'den 0,952790'a gerilemiştir. İlk üç validation karesinde CP-004 sayımı doğru olsa da her birinde 1 FP ve 1 FN vardır. Son iki karede bütün referanslar eşleşmiş ancak ek FP oluşmuştur. Annular Recovery dairesel geometrik nesne hipotezleri üretir; gerçek hücre sınırlarının tam ölçümü olarak yorumlanmaz.
+
+### 11.6. Nihai seçim ve sabitleme
+
+Önceden belirlenen leksikografik sıralama: aynı beş karede mutlak hata toplamı (MAE), kare hata toplamı (RMSE), 0,1 ms hassasiyetinde ortalama işlem süresi, karmaşıklık sırası ve aday ID'si. F1, precision, recall ve diğer metrikler destekleyicidir; seçim kuralının yerine geçmez.
+
+| Sıra | Aday | SAE | SSE | MAE |
+|---:|---|---:|---:|---:|
+| 1 | CP-004 | 5 | 13 | 1,00 |
+| 2 | CP-001 | 6 | 12 | 1,20 |
+| 3 | CP-003 | 7 | 11 | 1,40 |
+| 4 | CP-002 | 9 | 19 | 1,80 |
+
+Nihai aday CP-004 (`lowest_validation_mae`) olarak seçilmiştir. MAE eşitliği olmadığından diğer kriterlere ihtiyaç duyulmamıştır. CP-003 daha yüksek F1 ve daha düşük RMSE üretmesine rağmen seçim ölçütü sonradan değiştirilmemiştir. CP-004'ün validation MAE'si CP-003'ten %28,57 daha düşük, Micro F1'i yaklaşık 0,721 yüzde puan daha düşük ve ortalama işlem süresi yaklaşık %90,69 daha yüksektir.
+
+Nihai algoritma: FL-015 → TR-007 → TH-004 → hysteresis → WR-002 → MO-003 (erosion r=4) → GF-005 (adaptif geometri, minimum alan 0,25 × tahmini nesne alanı) → WS-007 (recovery-guided watershed, alan oranı 0,8, prominence 0,08 × tahmini yarıçap) → AR-012 (Annular Center–Background, Z≥7, en az 7/8 pozitif sektör) → instance counting. Kesin parametrelerin yetkili kaynağı sabit registry ve ilgili kaynak modülleridir.
+
+`final_pipeline.json` içindeki `frozen_source_sha256` ve giriş/evaluation hash'leri korunur. Sonraki aşamalarda yeni modüller eklenebilir ancak kilitli algoritma ve kaynak dosyaları değiştirilmez. Baseline Otsu + 8-connected components olarak değiştirilmeden kalır.
+
+### 11.7. Bütünlük kayıtları
+
+```text
+selected_frames.csv
+8a19b7dbbf5fe25bfbc88440e9f7cabcb42fcf99760ab853d47d8b9aef8d3c7a
+candidate_registry.json
+6ad2c2b38bc696bfd2a47b4521c0847bc24196a91487dfcd562a39f460456d70
+outputs/validation_predictions/provenance.json
+8b7d1eeef293aa6fe4c4b446775089e58755fc35875b2cc0f66a7b6b4208fb97
+final_pipeline.json
+9c7fac8ec618294bd342360672de05108dd6569d9c391a37fd9233fa2f9528b9
+```
+
+### 11.8. Dosyalar ve tekrar üretilebilirlik
+
+Yeni kaynak modülleri: `candidate_registry.py`, `candidate_pipeline.py`, `candidate_development_replay.py`, `candidate_validation_predictions.py`, `candidate_validation_evaluation.py`, `final_pipeline_selection.py` (`src/` altında).
+
+| Çıktı | Veri kaydı / dosya sayısı |
+|---|---:|
+| `candidate_development_replay_results.csv` | 40 |
+| `candidate_development_replay_summary.csv` | 4 |
+| `candidate_validation_results.csv` | 20 |
+| `candidate_validation_summary.csv` | 4 |
+| `validation_predictions/manifest.csv` | 20 |
+| `validation_predictions/timings.csv` | 60 |
+| `validation_predictions/provenance.json` | 1 dosya |
+| `validation_predictions/*.npz` | 20 dosya |
+
+Grafikler `outputs/figures/candidate_validation/` altında beş kare karşılaştırması ve `validation_count_comparison.png` olarak üretilmiştir. Veri seti ve figürler Git dışında kalır; validation tahmin paketi ise deney kanıtı olarak Git'e eklenir.
+
+Mevcut deneyin bütünlük doğrulaması (yeni tahmin veya referans görüntüsü erişimi olmadan):
+
+```bash
+python -m src.candidate_registry --check-only
+python -m src.candidate_development_replay --check-only
+python -m src.candidate_validation_predictions --check-only
+python -m src.candidate_validation_evaluation --check-only
+python -m src.final_pipeline_selection --check-only
+python -m pytest tests/ -q
+python -m pip check
+```
+
+Zaman ölçümleri yeni çalıştırmalarda farklılaşabileceğinden kilitli validation paketinin bayt düzeyinde yeniden üretileceği varsayılmaz. Mevcut kanıt paketi değiştirilmeden doğrulanmalıdır.
+
+### 11.9. Otomatik testler ve bilinen uyarı
+
+`tests/test_candidate_selection.py`: 82 yeni test, tamamı başarılı (2,31 s), 84 uyarı. Tam regresyon: 493 başarılı, 91 uyarı (12,25 s). macOS / Python 3.14.6 / pytest 9.2.0; NumPy 2.5.5, scikit-image 0.26.0. Uyarıların tamamı scikit-image `morphology/grayreconstruct.py:216` satırındaki `rec_img.shape = ...` kullanımının NumPy 2.5'te deprecated olmasından kaynaklanır (84 yeni paket, 7 önceki paket). Başarısız test yoktur. Uyarılar bastırılmamış, bağımlılıklar değiştirilmemiştir. `pip check` başarılıdır. Commit kapsamı: 6 yeni kaynak modülü, 2 JSON kayıt dosyası, 4 deney CSV'si, 23 validation tahmin paketi dosyası, 1 test dosyası ve README güncellemesi (37 dosya).
+
+### 11.10. Bağımsız test erişim kapısı
+
+CP-004 ve baseline dışında yeni test adayı seçilmeyecektir. Commit 12'de yalnızca seçilmiş 15 Sequence 02 ham görüntüsünde iki algoritmanın tahminleri oluşturulacak (30 instance haritası), hash'leri saklanacak ve ayrı Git commit ile kilitlenecektir. Bu commit doğrulanmadan test TRA referansları okunmayacaktır. Commit 13'te saklanan tahminler değerlendirilecek; test sonuçlarına göre algoritma parametreleri değiştirilmeyecektir. Test performansı henüz bilinmemektedir. Küçük ve zamansal olarak ilişkili örneklem nedeniyle sonuçlar veri seti kapsamıyla sınırlı yorumlanacaktır.
