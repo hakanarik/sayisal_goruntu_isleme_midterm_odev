@@ -160,3 +160,90 @@ degistirilmesine izin verilmez.
 - Toplam 37 otomatik test
 - Test referanslari kullanilmamistir.
 
+
+## Referans Hücre Sayılarının Belirlenmesi (Ground Truth)
+
+Referans hücre sayıları, Cell Tracking Challenge
+veri setindeki GT/TRA takip anotasyonlarından
+elde edilmektedir.
+
+Sıfır arka plan etiketi hariç, benzersiz pozitif
+hücre kimlikleri sayılmaktadır.
+
+### Referans Anotasyonlarının Özellikleri
+
+- Veri tipi: uint16
+- Çözünürlük: 1024 x 1024
+- Development: 10 referans görüntüsü
+- Validation: 5 referans görüntüsü
+- Toplam: 15 referans görüntüsü
+
+### Referans Hücre Sayısı İstatistikleri
+
+| Metrik | Development | Validation |
+|---|---:|---:|
+| Görüntü sayısı | 10 | 5 |
+| Minimum | 21 | 21 |
+| Maksimum | 24 | 24 |
+| Ortalama | 22.2 | 22.8 |
+| Medyan | 22 | 24 |
+| Standart sapma | 1.316561 | 1.643168 |
+| Hücre gözlemi | 222 | 114 |
+
+Toplam 336 hücre gözlemi bulunmaktadır.
+Bu değer benzersiz biyolojik hücre sayısı değildir.
+
+### Görsel İnceleme Bulguları
+
+- Hücreler arasında parlaklık farklılıkları vardır.
+- Düşük yoğunluklu hücrelerin tespiti zor olabilir.
+- Hücre içindeki karanlık bölgeler segmentasyonu etkileyebilir.
+- Yakın hücreler tek nesne olarak algılanabilir.
+- Görüntü sınırındaki nesneler dikkatle değerlendirilmelidir.
+- Referans anotasyonları tam segmentasyon maskesi
+  olarak değerlendirilmemektedir.
+
+Referans anotasyonlarının eksiksizliği yalnızca
+görsel incelemeyle kesin olarak kanıtlanamaz.
+
+Görselleştirmede kullanılan gamma=0.5 değeri
+yalnızca görüntüleme amaçlıdır ve nihai algoritma
+parametresi olarak belirlenmemiştir.
+
+### Referans Hücre Sayımının Çalıştırılması
+
+    python -m src.ground_truth
+
+### Referans Anotasyonlarının Görselleştirilmesi
+
+    python -m src.ground_truth_visualization
+
+### Referans İstatistiklerinin Hesaplanması
+
+    python -m src.reference_statistics
+
+### Üretilen Sayısal Çıktılar
+
+- outputs/development_validation_references.csv
+- outputs/reference_statistics.csv
+- outputs/reference_distribution.csv
+
+### Test Verisi Güvenliği
+
+Ground Truth modülü yalnızca Sequence 01
+geliştirme ve doğrulama referanslarına erişebilir.
+
+Sequence 02 referanslarına erken erişim,
+uygulama seviyesinde PermissionError ile engellenir.
+
+Test referansları yöntem seçimi veya parametre
+optimizasyonu için kullanılmayacaktır.
+
+### Otomatik Testler
+
+- Ground Truth: 16 test
+- Reference Statistics: 10 test
+- Ground Truth Visualization: 2 test
+- Toplam proje testleri: 65
+
+    python -m pytest tests/ -v

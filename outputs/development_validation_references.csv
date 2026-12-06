@@ -1,0 +1,16 @@
+sequence,frame,filename,data_group,reference_filename,reference_count,mask_dtype,reference_source,seed
+01,11,t011.tif,development,man_track011.tif,23,uint16,GT/TRA,31426
+01,12,t012.tif,development,man_track012.tif,23,uint16,GT/TRA,31426
+01,15,t015.tif,development,man_track015.tif,23,uint16,GT/TRA,31426
+01,43,t043.tif,development,man_track043.tif,24,uint16,GT/TRA,31426
+01,46,t046.tif,development,man_track046.tif,24,uint16,GT/TRA,31426
+01,53,t053.tif,development,man_track053.tif,21,uint16,GT/TRA,31426
+01,54,t054.tif,development,man_track054.tif,21,uint16,GT/TRA,31426
+01,55,t055.tif,development,man_track055.tif,21,uint16,GT/TRA,31426
+01,59,t059.tif,development,man_track059.tif,21,uint16,GT/TRA,31426
+01,61,t061.tif,development,man_track061.tif,21,uint16,GT/TRA,31426
+01,21,t021.tif,validation,man_track021.tif,24,uint16,GT/TRA,31426
+01,24,t024.tif,validation,man_track024.tif,24,uint16,GT/TRA,31426
+01,31,t031.tif,validation,man_track031.tif,24,uint16,GT/TRA,31426
+01,71,t071.tif,validation,man_track071.tif,21,uint16,GT/TRA,31426
+01,90,t090.tif,validation,man_track090.tif,21,uint16,GT/TRA,31426

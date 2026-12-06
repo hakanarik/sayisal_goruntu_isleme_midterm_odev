@@ -1,0 +1,3 @@
+data_group,image_count,total_cell_observations,minimum,maximum,mean,median,std,range
+development,10,222,21,24,22.200000,22.000000,1.316561,3
+validation,5,114,21,24,22.800000,24.000000,1.643168,3
