@@ -387,3 +387,268 @@ Test görüntüleri ve test referansları kullanılmamıştır.
 - Toplam proje testleri: 92
 
     python -m pytest tests/ -v
+
+## Görüntü Yoğunluk Dönüşümleri (Image Transformation)
+
+Bu aşamanın amacı, klasik görüntü yoğunluk
+dönüşümlerinin hücre segmentasyonu ve sayım
+performansı üzerindeki etkisini kontrollü
+deneylerle araştırmaktır.
+
+### Dönüşüm Konfigürasyonları
+
+| ID | Yöntem | Parametre |
+|---|---|---|
+| TR-000 | Identity | Yok |
+| TR-001 | Negative | Ters polarite |
+| TR-002 | Gamma | 0.25 |
+| TR-003 | Gamma | 0.50 |
+| TR-004 | Gamma | 0.75 |
+| TR-005 | Gamma | 2.00 |
+| TR-006 | Log | k=9 |
+| TR-007 | Log | k=255 |
+| TR-008 | Contrast Stretching | Min-Max |
+| TR-009 | Contrast Stretching | P1-P99 |
+| TR-010 | Histogram Equalization | Global |
+| TR-011 | CLAHE | Clip=2, Grid=8x8 |
+| TR-012 | CLAHE | Clip=4, Grid=8x8 |
+
+### Kontrollü Deney Tasarımı
+
+- 7 görüntü dönüşümü ailesi
+- 13 dönüşüm konfigürasyonu
+- 10 development görüntüsü
+- 130 görüntü istatistiği kaydı
+- 130 segmentasyon deneyi
+- 102 korelasyon kaydı
+
+Her dönüşüm doğrudan orijinal görüntüye uygulanır.
+
+Görüntüler uint8 formatında korunur.
+Matematiksel ara hesaplamalarda float64 kullanılır.
+
+Segmentasyon yöntemi bütün deneylerde Otsu
+Thresholding ve 8-connectivity Connected Components
+olarak sabit tutulmuştur.
+
+Negative Transformation için ters eşikleme uygulanır.
+
+Gürültü filtreleme, alan filtreleme, morfolojik
+işlemler ve Watershed kullanılmamıştır.
+
+### Görüntü İstatistikleri
+
+- Piksel sayısı
+- Minimum ve maksimum yoğunluk
+- Ortalama ve medyan yoğunluk
+- Standart sapma
+- RMS kontrast
+- Shannon histogram entropisi
+- Dinamik aralık
+- Robust dinamik aralık
+- Farklı gri seviye sayısı
+- Sıfır yoğunluklu piksel oranı
+- Maksimum yoğunluklu piksel oranı
+- P01, P05, P25, P50, P75, P95, P99
+
+Toplam 20 görüntü özelliği hesaplanmaktadır.
+
+Bu özelliklerin hesaplanması Ground Truth
+verisine ihtiyaç duymaz.
+
+### Segmentasyon Deney Sonuçları
+
+| ID | Yöntem | MAE |
+|---|---|---:|
+| TR-000 | Identity | 807.20 |
+| TR-001 | Negative | 807.20 |
+| TR-002 | Gamma 0.25 | 24767.40 |
+| TR-003 | Gamma 0.50 | 8744.60 |
+| TR-004 | Gamma 0.75 | 622.10 |
+| TR-005 | Gamma 2.00 | 607.30 |
+| TR-006 | Log k=9 | 802.30 |
+| TR-007 | Log k=255 | 24767.40 |
+| TR-008 | Min-Max | 806.10 |
+| TR-009 | P1-P99 | 596.10 |
+| TR-010 | Histogram Equalization | 24767.40 |
+| TR-011 | CLAHE 2 | 619.90 |
+| TR-012 | CLAHE 4 | 627.60 |
+
+Bütün konfigürasyonlarda exact-count accuracy
+yüzde sıfırdır.
+
+Identity konfigürasyonu BASELINE-001 deneyinin
+deterministik sonuçlarını yeniden üretmiştir.
+
+Negative Transformation doğru ön plan polaritesi
+kullanıldığında 10 görüntünün tamamında Identity
+ile aynı binary maskeyi üretmiştir.
+
+### Oracle Selection Analizi
+
+| Metrik | Değer |
+|---|---:|
+| Baseline MAE | 807.20 |
+| En iyi sabit dönüşüm | TR-009 |
+| En iyi sabit dönüşüm MAE | 596.10 |
+| Oracle MAE | 551.00 |
+| Sabit dönüşüm iyileşmesi (%) | 26.152131 |
+| Oracle iyileşmesi (%) | 31.739346 |
+| Oracle'ın sabit yönteme avantajı (%) | 7.565845 |
+
+Oracle Selection, her görüntü için referans sayım
+hatasını minimize eden konfigürasyonu geriye
+dönük olarak seçmektedir.
+
+Bu yöntem Ground Truth gerektirdiği için gerçek
+hayatta kullanılabilecek bir seçim algoritması
+değildir.
+
+Oracle sonucu, mevcut aday konfigürasyonlar
+arasındaki teorik minimum sayım hatasını gösterir.
+
+### Spearman Korelasyon Analizi
+
+17 görüntü özelliği ile 6 segmentasyon metriği
+arasında toplam 102 korelasyon hesaplanmıştır.
+
+Korelasyonlar iki farklı yaklaşımla incelenmiştir:
+
+1. 130 deney kaydı üzerinden pooled Spearman.
+2. Her görüntünün dönüşümleri arasında hesaplanan
+   within-frame Spearman korelasyonları.
+
+| Görüntü özelliği | Mutlak hata | Referans kapsaması |
+|---|---:|---:|
+| RMS Contrast | 0.5537 | 0.9236 |
+| Entropy | -0.2341 | -0.2725 |
+| Robust Dynamic Range | 0.3743 | 0.8265 |
+| Unique Intensities | -0.4431 | -0.5742 |
+
+Tablodaki değerler 10 görüntüye ait within-frame
+Spearman korelasyonlarının ortalamasıdır.
+
+Korelasyon sonuçları keşif amaçlıdır.
+Nedensellik veya istatistiksel anlamlılık
+iddiasında bulunulmamaktadır.
+
+### Akademik Bulgular
+
+- Görüntü dönüşümleri tek başına güvenilir hücre
+  sayımı için yeterli olmamıştır.
+- Görüntü kalitesi ve segmentasyon kalitesi
+  aynı kavram değildir.
+- Yüksek global kontrast, daha düşük hücre sayım
+  hatasını garanti etmemektedir.
+- Yüksek referans kapsaması tek başına başarılı
+  segmentasyon anlamına gelmemektedir.
+- Gamma 2.0 dönüşümü düşük yoğunluklu piksellerde
+  önemli miktarda kuantizasyon kaybına neden olmuştur.
+- Gamma 0.25, Log k=255 ve Histogram Equalization
+  mevcut deneylerde aynı segmentasyon sonuçlarını
+  üretmiştir.
+- Toplam 33 deneyde Otsu eşik değeri sıfır olmuştur.
+- CLAHE yerel yoğunluk çeşitliliğini artırmıştır.
+- Minimum sayım hatası üreten dönüşüm görüntüye
+  göre değişmektedir.
+- Adaptif yöntem seçimi araştırılmaya değerdir.
+- Gürültü filtreleme, çift eşikleme ve morfolojik
+  işlemler ayrıca araştırılmalıdır.
+
+### Bilimsel Sınırlamalar
+
+130 deney kaydı bağımsız 130 görüntü değildir.
+
+Deneyler aynı sequence içerisindeki 10 development
+görüntüsünün farklı dönüşümlerinden oluşmaktadır.
+
+Standart sapma ve RMS kontrast matematiksel olarak
+bağımlı özelliklerdir. Medyan ile P50 eşdeğerdir.
+
+Aynı segmentasyon sonucunu üreten farklı
+konfigürasyonlar korelasyonları etkileyebilir.
+
+GT/TRA referans kapsaması IoU, Dice veya tam
+piksel düzeyinde segmentasyon doğruluğu değildir.
+
+Düşük sayım hatası doğru hücrelerin tespit
+edildiğini tek başına kanıtlamaz.
+
+Bu aşamada nihai bir görüntü dönüşümü seçilmemiştir.
+
+### Çalıştırma Komutları
+
+Matematiksel dönüşüm modülü:
+
+    python -m src.transformations
+
+Görüntü dönüşümlerinin görselleştirilmesi:
+
+    python -m src.transformation_visualization
+
+Histogram ve görüntü istatistikleri:
+
+    python -m src.transformation_statistics
+
+Kontrollü segmentasyon deneyleri:
+
+    python -m src.transformation_experiment
+
+Karşılaştırmalı performans analizi:
+
+    python -m src.transformation_analysis
+
+### Sayısal Çıktılar
+
+- outputs/transformation_image_statistics.csv
+- outputs/transformation_statistics_summary.csv
+- outputs/transformation_segmentation_results.csv
+- outputs/transformation_segmentation_summary.csv
+- outputs/transformation_combined_analysis.csv
+- outputs/transformation_correlations.csv
+- outputs/transformation_oracle_results.csv
+- outputs/transformation_oracle_summary.csv
+
+### Görsel Çıktılar
+
+- outputs/figures/transformations/t011_transformations.png
+- outputs/figures/transformations/t011_histograms.png
+- outputs/figures/transformations/transformation_performance.png
+- outputs/figures/transformations/transformation_correlations.png
+- outputs/figures/transformations/transformation_error_heatmap.png
+
+### Veri Güvenliği
+
+Bütün dönüşüm deneyleri yalnızca seçilmiş
+10 development görüntüsü üzerinde yapılmıştır.
+
+Tahmin fonksiyonları Ground Truth bağımsızdır.
+
+Referans maskeleri, her görüntünün bütün aday
+segmentasyonları oluşturulduktan sonra okunmaktadır.
+
+Validation görüntüleri üzerinde dönüşüm ve
+segmentasyon deneyleri yapılmamıştır.
+
+Test görüntüleri ve test referansları
+bu aşamada kullanılmamıştır.
+
+Veri seçimi değiştirilmemiştir.
+
+### Otomatik Testler
+
+| Test kapsamı | Test sayısı |
+|---|---:|
+| Dönüşüm fonksiyonları | 30 |
+| Görüntü istatistikleri | 4 |
+| Görselleştirme | 1 |
+| Segmentasyon ve tekrarlanabilirlik | 4 |
+| Veri birleştirme ve güvenliği | 5 |
+| Korelasyon | 6 |
+| Oracle | 1 |
+| Yeni testler | 51 |
+| Toplam proje testleri | 143 |
+
+    python -m pytest tests/test_transformations.py -v
+
+    python -m pytest tests/ -q

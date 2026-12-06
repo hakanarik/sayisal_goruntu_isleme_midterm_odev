@@ -1,0 +1,11 @@
+sequence,frame,filename,data_group,reference_count,winning_experiment_ids,winner_count,oracle_absolute_error,baseline_absolute_error
+01,11,t011.tif,development,23,TR-005,1,525,1010
+01,12,t012.tif,development,23,TR-005,1,456,1023
+01,15,t015.tif,development,23,TR-012,1,588,1018
+01,43,t043.tif,development,24,TR-011,1,548,827
+01,46,t046.tif,development,24,TR-011,1,598,809
+01,53,t053.tif,development,21,TR-011,1,592,754
+01,54,t054.tif,development,21,TR-009,1,578,685
+01,55,t055.tif,development,21,TR-004|TR-009,2,561,686
+01,59,t059.tif,development,21,TR-009,1,532,651
+01,61,t061.tif,development,21,TR-011,1,532,609
