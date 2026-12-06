@@ -66,3 +66,33 @@ jupyter notebook
 
 Ana uygulama notebook'u ve deney komutlari
 ilerleyen commit'lerde eklenecektir.
+
+## Veri Seti Kesfi
+
+- Toplam goruntu: 184
+- Sequence 01: 92 kare
+- Sequence 02: 92 kare
+- Cozunurluk: 1024 x 1024
+- Veri tipi: uint8
+- Bit derinligi: 8-bit
+- Dosya formati: TIFF
+- Sikistirma: LZW (kayipsiz)
+
+Veri setinin teknik envanteri SHA-256 dosya ozetleri
+ile birlikte outputs/dataset_inventory.csv dosyasinda
+saklanmaktadir.
+
+### Veri Seti Analizi
+
+    python -m src.dataset
+
+### Veri Seti Envanteri
+
+    python -m src.inventory
+
+### Otomatik Testler
+
+    python -m pytest tests/ -v
+
+Veri seti testleri icin orijinal veri setinin
+data/Fluo-N2DH-GOWT1/ altinda bulunmasi gerekmektedir.
