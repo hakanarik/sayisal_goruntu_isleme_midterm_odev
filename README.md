@@ -1547,3 +1547,399 @@ Toplam proje testleri: 270
     python -m pytest tests/test_dual_thresholds.py -v
 
     python -m pytest tests/ -q
+
+## Adaptive Morphological Processing and Geometric Filtering
+
+Commit 09 kapsamında, çift eşikleme ve zayıf hücre
+kurtarma yöntemlerinden elde edilen segmentasyon
+maskelerinin matematiksel morfoloji ve geometrik
+filtreleme yöntemleriyle iyileştirilmesi araştırılmıştır.
+
+### Araştırma Soruları
+
+1. Matematiksel morfoloji hücre tespit performansını
+   artırabilir mi?
+2. Morfolojik işlem parametreleri görüntüden elde
+   edilen nesne ölçeğine göre belirlenebilir mi?
+3. Alan ve şekil özellikleri yanlış pozitif nesnelerin
+   azaltılmasını sağlayabilir mi?
+4. Morfoloji ve geometrik filtreleme işlemlerinin
+   uygulanma sırası performansı etkiler mi?
+5. Sabit ve adaptif parametreler arasında performans
+   farkı bulunmakta mıdır?
+6. Sayım doğruluğu ile nesne tespit doğruluğu
+   aynı yönde değişmekte midir?
+
+### Matematiksel Morfoloji
+
+Aşağıdaki işlemler deneysel olarak incelenmiştir:
+
+- Identity
+- Erosion
+- Dilation
+- Opening
+- Closing
+- Hole filling
+- Opening followed by closing
+- Closing followed by opening
+
+Dairesel yapısal elemanlar kullanılmıştır.
+
+Sabit yarıçaplar:
+
+- 1 piksel
+- 2 piksel
+- 4 piksel
+
+Adaptif yarıçaplar:
+
+- Tahmin edilen nesne yarıçapının %5'i
+- Tahmin edilen nesne yarıçapının %10'u
+- Tahmin edilen nesne yarıçapının %20'si
+
+Ön plan için 8-connectivity, boşluk doldurma
+işleminde arka plan için 4-connectivity
+kullanılmıştır.
+
+### Adaptif Nesne Ölçeği
+
+Nesne ölçeği, Ground Truth kullanılmadan mevcut
+segmentasyon maskesindeki bağlı bileşenlerin
+geometrik özelliklerinden tahmin edilmektedir.
+
+Eşdeğer nesne yarıçapı:
+
+    r = sqrt(A / pi)
+
+Burada A, nesnenin piksel cinsinden alanıdır.
+
+Güvenilir ölçek tahmininde kompakt nesne
+popülasyonları, logaritmik alan dağılımı ve
+robust istatistikler kullanılmaktadır.
+
+Sınırla temas eden nesneler ölçek tahmini için
+anchor olarak kullanılmaz. Ancak bu özellik tek
+başına nesnenin reddedilmesine neden olmaz.
+
+Güvenilir ölçek belirlenemediğinde adaptif işlem
+için abstention mekanizması uygulanmaktadır.
+
+Bu kayıtlar başarılı segmentasyon sonuçları olarak
+değerlendirilmemektedir.
+
+### Geometrik Filtreleme
+
+Dokuz geometrik filtreleme konfigürasyonu
+incelenmiştir.
+
+| ID | Yöntem |
+|---|---|
+| GF-000 | Identity |
+| GF-001 | Sabit minimum alan: 10 piksel |
+| GF-002 | Adaptif minimum alan: %5 |
+| GF-003 | Adaptif minimum alan: %10 |
+| GF-004 | Adaptif minimum alan: %15 |
+| GF-005 | Adaptif minimum alan: %25 |
+| GF-006 | Küçük ve düzensiz nesneler |
+| GF-007 | Küçük ve düzensiz nesneler |
+| GF-008 | Küçük ve düzensiz nesneler |
+
+Adaptif alan eşikleri tahmin edilen karakteristik
+nesne alanına göre hesaplanmaktadır.
+
+Geometrik filtreleme, reddedilen bağlı bileşenlerin
+tamamını kaldırmaktadır. Kalan bileşenlerin
+piksellerini doğrudan değiştirmemektedir.
+
+Güvenilir anchor nesneler, sınır nesneleri ve
+büyük nesneler için koruma mekanizmaları
+uygulanmaktadır.
+
+Büyük nesneler yalnızca büyük olmaları nedeniyle
+reddedilmemektedir.
+
+### Birleşik Deney Tasarımı
+
+Dört temel segmentasyon pipeline'ı kullanılmıştır.
+
+| ID | Preprocessing | Threshold | Mask Policy |
+|---|---|---|---|
+| MP-000 | MX-TR-000-FL-000-CONTROL | TH-000 | HYSTERESIS |
+| MP-001 | MX-TR-007-FL-015-FT | TH-004 | WR-002 |
+| MP-002 | MX-TR-003-FL-002-FT | TH-005 | WR-002 |
+| MP-003 | MX-TR-012-FL-015-FT | TH-007 | HYSTERESIS |
+
+Beş deney kolu oluşturulmuştur.
+
+| Deney kolu | Açıklama |
+|---|---|
+| NONE | Ek işlem uygulanmaz |
+| M_ONLY | Yalnızca morfoloji |
+| G_ONLY | Yalnızca geometrik filtreleme |
+| MG | Morfoloji ardından geometrik filtreleme |
+| GM | Geometrik filtreleme ardından morfoloji |
+
+Adaptif parametreler ilgili işlem aşamasının
+güncel maskesinden hesaplanmaktadır.
+
+Ground Truth, tahmin ve parametre hesaplama
+işlemlerinin girdisi olarak kullanılmamaktadır.
+
+### Deney Kapsamı
+
+- Development görüntüsü: 10
+- Temel pipeline: 4
+- Pipeline başına konfigürasyon: 366
+- Planlanan toplam konfigürasyon: 1464
+- Tam kapsamlı konfigürasyon: 1436
+- Eşleştirilmiş MG/GM değerlendirmesi: 6636
+- Her iki işlemin tam uygulandığı karşılaştırma: 6440
+- Pareto konfigürasyonu: 55
+- Benzersiz Pareto amaç üçlüsü: 10
+- Ablation kaydı: 20
+
+Tam kapsamlı konfigürasyonlar, seçilmiş bütün
+development görüntülerinde gerekli işlemlerin
+uygulanabildiği konfigürasyonlardır.
+
+### Development Performansı
+
+| Yöntem | MAE | Marker Micro F1 |
+|---|---:|---:|
+| Baseline | 807.20 | 0.023485 |
+| En iyi dönüşüm (MAE) | 596.10 | - |
+| Çift eşikleme ve recovery (en iyi F1) | 1.20 | 0.938053 |
+| Morfoloji ve geometri (en iyi F1) | 1.20 | 0.963801 |
+| Morfoloji ve geometri (düşük MAE adayı) | 0.70 | 0.953020 |
+
+Farklı amaç fonksiyonlarında elde edilen en iyi
+sonuçlar aynı konfigürasyona ait olmayabilir.
+
+En yüksek Marker Micro F1 sağlayan konfigürasyon:
+
+- Temel pipeline: MP-001
+- İşlem sırası: MG
+- Morfoloji: MO-003 (erosion, r=4)
+- Geometrik filtre: GF-005
+- Adaptif minimum alan: %25
+
+| Metrik | Değer |
+|---|---:|
+| Referans hücre gözlemi | 222 |
+| Tahmin edilen nesne | 220 |
+| True Positive | 213 |
+| False Positive | 7 |
+| False Negative | 9 |
+| Marker Micro Precision | 0.968182 |
+| Marker Micro Recall | 0.959459 |
+| Marker Micro F1 | 0.963801 |
+| Marker Macro F1 | 0.964186 |
+| MAE | 1.20 |
+| RMSE | 1.341641 |
+| Bias | -0.20 |
+| Exact count accuracy | %10 |
+| Mean reference-region coverage | %96.032219 |
+
+Bu konfigürasyon henüz nihai algoritma olarak
+belirlenmemiştir.
+
+### Ablation Study
+
+Her temel pipeline için beş deney kolunun
+en yüksek sabit Marker Micro F1 sonuçları:
+
+| Pipeline | NONE | M_ONLY | G_ONLY | MG | GM |
+|---|---:|---:|---:|---:|---:|
+| MP-000 | 2.35% | 59.93% | 56.98% | 84.40% | 70.76% |
+| MP-001 | 93.81% | 95.30% | 95.07% | 96.38% | 95.30% |
+| MP-002 | 89.29% | 90.49% | 92.45% | 92.67% | 92.45% |
+| MP-003 | 93.36% | 94.62% | 94.62% | 95.91% | 94.62% |
+
+Dört temel pipeline'ın tamamında en yüksek
+development Marker Micro F1 değeri MG deney
+kolunda elde edilmiştir.
+
+Bu karşılaştırma her deney kolundaki en iyi
+sabit konfigürasyonu göstermektedir.
+
+### İşlem Sırası Analizi
+
+| Metrik | MG | GM | Eşit |
+|---|---:|---:|---:|
+| Marker F1 | 1709 | 248 | 4679 |
+| Mutlak sayım hatası | 1230 | 643 | 4763 |
+
+Toplam 6636 eşleştirilmiş değerlendirme
+gerçekleştirilmiştir.
+
+MG sıralaması özellikle parçalanmış ve düşük
+kaliteli başlangıç maskelerinde avantaj
+sağlamıştır.
+
+Bununla birlikte MG sıralamasının her görüntü,
+pipeline veya amaç fonksiyonu için üstün
+olduğu sonucuna varılamaz.
+
+### Pareto Analizi
+
+Çok amaçlı karşılaştırmada aşağıdaki üç metrik
+birlikte değerlendirilmiştir:
+
+- Mean Absolute Error minimizasyonu
+- False Positive minimizasyonu
+- False Negative minimizasyonu
+
+55 Pareto konfigürasyonu içerisinde 10 farklı
+amaç üçlüsü belirlenmiştir.
+
+Aynı amaç değerlerine sahip konfigürasyonlar
+ayrı deneysel kayıtlar olarak korunmuştur.
+
+### Oracle Analizi
+
+| Metrik | Değer |
+|---|---:|
+| Count Oracle MAE | 0.000000 |
+| F1 Oracle Macro | 0.964186 |
+| En iyi sabit konfigürasyon Macro F1 | 0.964186 |
+
+Oracle, referans bilgilerini kullanarak her
+görüntü için en iyi mevcut deney sonucunu seçen
+retrospektif bir analiz yöntemidir.
+
+Oracle gerçek kullanımda çalıştırılabilir bir
+hücre sayım algoritması değildir.
+
+Count Oracle ile F1 Oracle farklı konfigürasyonlar
+seçebilir.
+
+Mevcut development deney uzayında, en iyi
+sabit konfigürasyon ile F1 Oracle arasında
+raporlanan hassasiyette Macro F1 farkı
+bulunmamıştır.
+
+Bu sonuç mevcut deney uzayıyla sınırlıdır ve
+başka yöntemlerin daha iyi sonuç veremeyeceğini
+göstermez.
+
+### Bilimsel Bulgular
+
+1. Matematiksel morfoloji, başlangıç maskesinin
+   kalitesine bağlı olarak hücre tespit
+   performansını iyileştirebilmektedir.
+
+2. Geometrik filtreleme, yanlış pozitif
+   bileşenlerin azaltılmasını sağlayabilmektedir.
+
+3. Morfoloji ve geometrik filtreleme işlemlerinin
+   birlikte kullanılması development verisinde
+   en yüksek Marker Micro F1 sonucunu vermiştir.
+
+4. Nesne ölçeğine göre adaptif parametreler
+   belirlemek mümkündür. Ancak adaptif yöntemler
+   her durumda sabit yöntemlerden üstün değildir.
+
+5. Doğru toplam hücre sayısı, bütün hücrelerin
+   doğru tespit edildiğini göstermemektedir.
+   Yanlış pozitif ve yanlış negatif hatalar
+   sayım hatasında birbirini dengeleyebilir.
+
+6. Yüksek referans bölgesi kapsama oranı,
+   tek başına doğru nesne tespiti veya doğru
+   hücre sınırı segmentasyonu anlamına gelmez.
+
+### Metodolojik Sınırlamalar
+
+Development kümesi yalnızca 10 görüntüden ve
+222 hücre gözleminden oluşmaktadır.
+
+Görüntüler aynı zaman serisinden seçildiği için
+istatistiksel olarak bağımsız örnekler olarak
+değerlendirilmemelidir.
+
+Çok sayıda konfigürasyonun development verisinde
+değerlendirilmesi seçim yanlılığı ve aşırı uyum
+riski oluşturmaktadır.
+
+Marker tabanlı değerlendirme, tam hücre sınırı
+segmentasyon doğruluğunun ölçümü değildir.
+
+Development sonuçları bağımsız test
+performansı veya genelleme başarısı olarak
+yorumlanmamalıdır.
+
+### Çalıştırma
+
+Matematiksel morfoloji:
+
+    python -m src.morphology
+
+Nesne geometrisi ve adaptif ölçek:
+
+    python -m src.object_geometry
+
+Morfolojik pilot görselleştirmesi:
+
+    python -m src.morphology_visualization
+
+Birleşik deneyler:
+
+    python -m src.morphology_geometry_experiment
+
+Performans ve bilimsel analiz:
+
+    python -m src.morphology_geometry_analysis
+
+### Sayısal Çıktılar
+
+- outputs/geometry_pilot_objects.csv
+- outputs/geometry_pilot_results.csv
+- outputs/geometry_pilot_summary.csv
+- outputs/morphology_pilot_results.csv
+- outputs/morphology_pilot_scales.csv
+- outputs/morphology_geometry_results.csv
+- outputs/morphology_geometry_summary.csv
+- outputs/morphology_analysis_ablation.csv
+- outputs/morphology_analysis_abstentions.csv
+- outputs/morphology_analysis_oracle.csv
+- outputs/morphology_analysis_order_wins.csv
+- outputs/morphology_analysis_paired.csv
+- outputs/morphology_analysis_pareto.csv
+
+### Görsel Çıktılar
+
+- outputs/figures/morphology/morphology_analysis_pareto.png
+- outputs/figures/morphology/morphology_analysis_ablation.png
+- outputs/figures/morphology/morphology_analysis_order.png
+- outputs/figures/morphology/morphology_analysis_oracle.png
+
+Pilot karşılaştırma görselleri de morphology
+çıktı dizininde üretilmektedir.
+
+### Veri Güvenliği
+
+Bütün deneyler yalnızca seçilmiş 10 development
+görüntüsü üzerinde gerçekleştirilmiştir.
+
+Validation ve test görüntüleri bu aşamada
+işlenmemiştir.
+
+Test referanslarına erişilmemiştir.
+
+Veri seçimi değiştirilmemiştir.
+
+### Otomatik Testler
+
+| Test kapsamı | Test sayısı |
+|---|---:|
+| Matematiksel morfoloji | 27 |
+| Nesne geometrisi ve adaptif ölçek | 5 |
+| Geometrik filtreleme | 18 |
+| Birleşik pipeline deneyleri | 6 |
+| Performans ve bilimsel analiz | 7 |
+| Yeni testler | 63 |
+| Toplam proje testleri | 333 |
+
+    python -m pytest tests/test_morphology_pipeline.py -v
+
+    python -m pytest tests/ -q

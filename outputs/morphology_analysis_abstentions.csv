@@ -1,0 +1,13 @@
+pilot_id,order,frame,morphology_id,geometry_scale_reason,records
+MP-000,MG,15,MA-003,no_coherent_scale_cluster,7
+MP-000,MG,43,MA-003,no_coherent_scale_cluster,7
+MP-000,MG,43,MO-002,competing_scale_clusters,7
+MP-000,MG,43,MO-009,competing_scale_clusters,7
+MP-000,MG,46,MA-003,no_coherent_scale_cluster,7
+MP-000,MG,46,MO-009,insufficient_robust_anchors,7
+MP-000,MG,54,MO-002,competing_scale_clusters,7
+MP-000,MG,55,MO-009,competing_scale_clusters,7
+MP-000,MG,59,MO-009,competing_scale_clusters,7
+MP-000,MG,61,MA-003,competing_scale_clusters,7
+MP-000,MG,61,MO-003,competing_scale_clusters,7
+MP-000,MG,61,MO-009,competing_scale_clusters,7

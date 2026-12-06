@@ -1,0 +1,9 @@
+sequence,frame,filename,data_group,seed,pilot_id,preprocessing_id,threshold_id,mask_policy,scale_status,scale_reason,base_components,eligible_count,support_count,area_px,radius_px,log_area_mad,cluster_score_ratio,anchor_labels,proposed_minimum_area_px,large_object_review_area_px
+01,11,t011.tif,development,31426,MP-000,MX-TR-000-FL-000-CONTROL,TH-000,HYSTERESIS,ok,coherent_compact_population,1033,19,5,3283.000000,32.326635,0.162716,0.152466,330|331|345|478|487,493,9850
+01,11,t011.tif,development,31426,MP-001,MX-TR-007-FL-015-FT,TH-004,WR-002,ok,coherent_compact_population,23,21,19,3064.000000,31.229817,0.123142,0.000000,2|3|4|6|7|9|10|12|13|14|15|16|17|18|19|20|21|22|23,460,9193
+01,11,t011.tif,development,31426,MP-002,MX-TR-003-FL-002-FT,TH-005,WR-002,ok,coherent_compact_population,22,20,15,3152.000000,31.675113,0.164088,0.000000,2|3|5|6|7|8|9|10|12|13|14|15|16|20|22,473,9456
+01,11,t011.tif,development,31426,MP-003,MX-TR-012-FL-015-FT,TH-007,HYSTERESIS,ok,coherent_compact_population,22,20,17,3045.000000,31.132838,0.059189,0.000000,2|3|4|6|7|10|12|13|14|15|16|17|18|19|20|21|22,457,9135
+01,61,t061.tif,development,31426,MP-000,MX-TR-000-FL-000-CONTROL,TH-000,HYSTERESIS,ok,coherent_compact_population,630,16,9,2308.000000,27.104598,0.252854,0.049114,180|188|257|258|259|271|328|456|491,347,6925
+01,61,t061.tif,development,31426,MP-001,MX-TR-007-FL-015-FT,TH-004,WR-002,ok,coherent_compact_population,23,21,18,3142.900571,31.629359,0.097836,0.000000,2|4|5|6|8|9|11|12|13|14|15|16|17|18|19|21|22|23,472,9429
+01,61,t061.tif,development,31426,MP-002,MX-TR-003-FL-002-FT,TH-005,WR-002,ok,coherent_compact_population,21,20,15,3146.000000,31.644951,0.098111,0.000000,2|4|5|6|7|8|9|10|11|12|13|14|15|19|21,472,9438
+01,61,t061.tif,development,31426,MP-003,MX-TR-012-FL-015-FT,TH-007,HYSTERESIS,ok,coherent_compact_population,23,21,17,3095.000000,31.387403,0.049482,0.000000,2|4|5|6|9|11|12|13|14|15|16|17|18|19|21|22|23,465,9286
