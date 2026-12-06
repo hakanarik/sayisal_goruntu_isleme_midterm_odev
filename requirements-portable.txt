@@ -1,0 +1,20 @@
+# Direct scientific and notebook dependencies from the recorded research environment.
+# Reference interpreter: CPython 3.14.6. Full original lock: requirements.txt.
+# Transitive dependencies are resolved for the target platform; this is not a full lock.
+numpy==2.5.5
+scipy==1.18.1
+opencv-python-headless==5.1.0.95
+scikit-image==0.26.0
+pandas==3.1.1
+matplotlib==3.11.2
+tifffile==2026.11.16
+imagecodecs==2026.11.11
+ImageIO==2.38.2
+pillow==13.0.0
+IPython==9.18.1
+ipykernel==7.4.0
+notebook==7.6.5
+nbformat==5.11.1
+nbconvert==7.17.2
+nbclient==0.11.0
+pytest==9.2.0

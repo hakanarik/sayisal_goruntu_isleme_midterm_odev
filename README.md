@@ -64,8 +64,7 @@ GitHub'a yuklenmez.
 jupyter notebook
 ```
 
-Ana uygulama notebook'u ve deney komutlari
-ilerleyen commit'lerde eklenecektir.
+Ana uygulama main.ipynb dosyasidir. Guncel kurulum ve calistirma talimatlari Commit 16 bolumunde yer almaktadir.
 
 ## Veri Seti Kesfi
 
@@ -2641,3 +2640,123 @@ Teslim CSV'lerinin eksik olması durumunda mevcut kaynak kayıtlarından `python
 Revizyon 3, REQ-014, REQ-015, DEL-05 ve DEL-06 maddelerini KANITLI olarak günceller: 30 KANITLI, 18 RAPOR, 8 AÇIK, 7 DOĞRULA, 2 SAPMA (65 kontrol). Matris adım 4 ve ön test durumunun tarihsel kaydıdır; bu README bölümü 49/49 ve 667/667 yerel sonuçlarıyla adım 5 doğrulamasını tamamlar. Bu sayıların hiçbiri ödev puanı değildir. `test_predictions_locked.csv` dosyasının adı Commit 13'te eklenmiş, içeriği Commit 12'de manifest olarak sabitlenmiştir; biçimsel sapma korunur. Türetilmiş NPZ haritalarının ve test sonrası tamamlayıcı deneylerin öğretim elemanı tarafından kabulü garanti edilmez.
 
 Kalan işler: `main.ipynb`, bütünleşik çalışma talimatları ve temiz kurulum; 6–8 sayfalık teknik rapor, zorunlu tablolar/şekiller ve kaynakça; nihai teslim denetimi. Bunlar sabit CP-004'ü ve test sonuçlarını değiştirmeyecektir. Commit 15 kapsamı: 3 kaynak modülü, 2 deney CSV'si, 2 kök teslim CSV'si, 1 test dosyası, uygunluk matrisi ve README (10 dosya).
+
+## Commit 16 — Jupyter Notebook ve tekrar üretilebilirlik
+
+### 16.1. Güncel çalışma başlangıcı
+
+Bu bölüm, tamamlanmış araştırmanın güncel kullanım talimatıdır. Önceki commit bölümlerinde yer alan geliştirme komutları tarihsel araştırma kaydıdır; mevcut teslim deposunda tüm deneyleri veya tahminleri baştan çalıştırmak gerekmez. Nihai yöntem CP-004, seed 31426, development/validation/test ayrımı ve bağımsız test sonuçları değiştirilmez.
+
+Veri seti: Cell Tracking Challenge Fluo-N2DH-GOWT1, eğitim arşivi (01, 01_GT, 02, 02_GT). Resmî indirme sayfası: https://celltrackingchallenge.net/2d-datasets/. Veri seti ve referansları repository'ye eklenmez. Veri setini kullanan çalışma için arşivi `data/Fluo-N2DH-GOWT1/` altında, bu dört klasör doğrudan görülecek şekilde açın. Varsayılan notebook incelemesi arşiv olmadan mevcut CSV/JSON dosyalarını kullanır. Git geçmişi gerektiren doğrulamalar için tam Git clone ve ilgili `origin/main` referansı gerekir; ZIP indirmesi tek başına yeterli değildir.
+
+### 16.2. Kurulum profilleri
+
+Referans yorumlayıcı CPython 3.14.6'dır. `requirements.txt` tarihsel macOS ortamının tam sürüm dökümüdür ve değiştirilmemiştir. `requirements-portable.txt` 17 temel bağımlılığı aynı sürümlerde sabitler; dolaylı bağımlılıkları hedef ortama göre çözer. Bu ikinci dosya tam transitif lock değildir. Temiz kurulum macOS'ta doğrulandı; Windows/Linux için kurulum ve sayısal eşdeğerlik henüz sınanmadı. LZW TIFF desteği için `imagecodecs` dahil edilmiştir.
+
+Proje kök dizininde (macOS/Linux shell):
+
+```bash
+python3 --version
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-portable.txt
+python -m pip check
+python -m ipykernel install --sys-prefix --name ctc-project --display-name "CTC Project"
+```
+
+İlk komutun Python 3.14.6 göstermesi beklenir; başka sürüm kullanılırsa aynı sonuçlar garanti edilmez. Var olan araştırma ortamını değiştirmek yerine gerektiğinde ayrı sanal ortam kullanın. Tam tarihsel ortamı kurmak isterseniz uygun platformda `requirements.txt` profilini seçin; iki profili aynı ortamda ardışık olarak kurmanız gerekmez.
+
+### 16.3. Ana notebook — iki çalışma modu
+
+`main.ipynb`, 19 bölüm, 39 hücre (19 kod hücresi) içerir. GitHub sürümünde execution count ve hücre çıktıları temizdir; gömülü veri görüntüsü veya attachment bulunmaz. Varsayılan mod kayıtlı sonuçları okur, kritik SHA-256 değerlerini denetler, tabloları ve grafikleri hesaplar; yeni tahmin veya görüntü okuma yapmaz. Development örneği açıkça etkinleştirilirse yalnızca Sequence 01 t011 ham görüntüsünde gerçek CP-004 çalıştırılır, tarihsel instance hash'i doğrulanır; TRA ve validation/test görüntüsü okunmaz.
+
+Etkileşimli çalışma için proje kökünden `jupyter notebook main.ipynb` açın, CTC Project kernel'ini seçin ve Run All kullanın. Development örneği için Jupyter'i `RUN_DEVELOPMENT_EXAMPLE=1 jupyter notebook main.ipynb` ile başlatın. Kaynak notebook'u çıktı gömerek Git'e kaydetmeyin; çalıştırılmış özel kopyayı repository dışında tutun.
+
+Otomatik yürütme (çıktılar geçici dizinde):
+
+```bash
+NOTEBOOK_CHECK_DIR=$(mktemp -d)
+RUN_DEVELOPMENT_EXAMPLE=0 python -m nbconvert --to notebook --execute main.ipynb --ExecutePreprocessor.kernel_name=ctc-project --ExecutePreprocessor.timeout=600 --output main.executed.ipynb --output-dir "$NOTEBOOK_CHECK_DIR"
+RUN_DEVELOPMENT_EXAMPLE=1 python -m nbconvert --to notebook --execute main.ipynb --ExecutePreprocessor.kernel_name=ctc-project --ExecutePreprocessor.timeout=600 --output main.development.executed.ipynb --output-dir "$NOTEBOOK_CHECK_DIR"
+```
+
+İkinci komut için veri seti gereklidir. Her notebook'ta 19/19 kod hücresi ve sıfır yürütme hatası beklenir. Gömülü görüntüleri içeren özel kopya GitHub'a yüklenmez.
+
+### 16.4. Teslim sürümünde önerilen doğrulama sırası
+
+Aşağıdaki komutlar mevcut kayıtları doğrular. Tam otomatik test paketi veri seti ve Git geçmişi gerektirir. Check-only komutları ham görüntü veya referans okumadan mevcut dosyaları denetler; eksik kayıtları otomatik üretmez.
+
+```bash
+python -m src.candidate_registry --check-only
+python -m src.candidate_development_replay --check-only
+python -m src.candidate_validation_predictions --check-only
+python -m src.candidate_validation_evaluation --check-only
+python -m src.final_pipeline_selection --check-only
+python -m src.test_prediction_generation --check-only
+python -m src.independent_test_evaluation --check-only
+python -m src.independent_test_error_analysis --check-only
+python -m src.independent_test_temporal_analysis --check-only
+python -m src.final_performance_comparison --check-only
+python -m src.supplementary_method_experiments --check-only
+python -m src.export_experiments --check-only
+python -m src.export_validation_results --check-only
+python -m src.final_pipeline_visualization --check-only
+python -m pytest tests/ -q
+python -m pip check
+```
+
+Notebook çalıştırmadan önce bu kontrolleri yapmak, mevcut deney ve test kayıtlarının değiştirilmediğini doğrular. Veri seti olmayan inceleme için yalnızca varsayılan notebook modu kullanılabilir. Özel ara aşama görselini üretmek için veri seti yerleştirildikten sonra:
+
+```bash
+python -m src.final_pipeline_visualization --preflight
+python -m src.final_pipeline_visualization
+```
+
+Çıktı `outputs/figures/final_pipeline/t011_final_pipeline_stages.png` (12 panel); Git ignore kontrolü modül tarafından yapılır. Örnek t011 sonucunda 23 instance, 57787 foreground piksel ve sıfır fallback beklenir. Label SHA-256: `4843d24c9fa52899ab19efdf8e76a5acb48f9d79a7548329bbdeb2fc94f34fb7`.
+
+### 16.5. Tarihsel araştırma sırası ve yeniden üretme sınırı
+
+Bu tablo normatif işlem sırasını ve kod giriş noktalarını gösterir. Önceki README commit bölümlerindeki parametre/komut ayrıntıları geçerlidir. Tarihsel deneylerin tam yeniden üretimi ayrı bir çalışma kopyasında ilgili commit ve veri erişim protokolüne göre yapılmalıdır. Aşağıdaki modül isimleri tümünü mevcut teslim ağacında arka arkaya çalıştırma talimatı değildir; bazı modüller mevcut kayıtların üzerine yazmayı reddeder veya tarihsel Git kapısı gerektirir.
+
+| Aşama | Kaynak modüller / kayıtlar | Tarihsel commit |
+|---|---|---|
+| Veri keşfi ve envanter | `dataset`, `inventory` | `53eb051` |
+| Deterministik seçim | `selection` | `56c0717` |
+| Dev/val referansları | `ground_truth`, `reference_statistics` | `539a45e` |
+| Baseline | `baseline_experiment`, `baseline_visualization` | `3a16dc1` |
+| Yoğunluk dönüşümleri | `transformation_experiment`, `transformation_analysis` | `a1f45d6` |
+| Filtre ve işlem sırası | `filter_experiment`, `filter_order_experiment`, `filter_order_analysis` | `8784e6f` |
+| Adaptif eşik ve recovery | `threshold_mask_experiment`, `dual_threshold_grid`, `dual_threshold_recovery_grid`, `dual_threshold_analysis` | `a1cd0fe` |
+| Morfoloji ve geometri | `morphology_geometry_experiment`, `morphology_geometry_analysis` | `a6b9467` |
+| Nesne analizi ve düzeltmeler | `pipeline_error_trace`, `adaptive_watershed`, `low_contrast_recovery`, `boundary_object_analysis`, `annular_recovery`, `targeted_correction_comparison`, `targeted_correction_analysis` | `ab1d637` |
+| Aday, validation ve seçim kilidi | `candidate_registry`, `candidate_development_replay`, `candidate_validation_predictions`, `candidate_validation_evaluation`, `final_pipeline_selection` | `a516c43` |
+| Referanslardan bağımsız test tahmini kilidi | `test_prediction_generation` | `1d7f881` |
+| Test değerlendirmesi, hata, temporal ve karşılaştırma | `independent_test_evaluation`, `independent_test_error_analysis`, `independent_test_temporal_analysis`, `final_performance_comparison` | `4d28f63` |
+| Test sonrası tamamlayıcı dev deneyleri ve teslim CSV'leri | `supplementary_method_experiments`, `export_experiments`, `export_validation_results` | `dd261a9` |
+
+Kilitli tahmin üretimini mevcut teslim ağacında yeniden başlatmayın. `test_prediction_generation` üretim modu tarihsel freeze HEAD, temiz ağaç ve kaynak bütünlüğü gerektirir. Bu aşamanın gerçekten yeniden oluşturulması ayrı tarihsel deney protokolü gerektirir; mevcut test sonuçlarıyla yeni seçim yapılmaz. `test_predictions_locked.csv` adı Commit 13'te, aynı içerik manifest olarak Commit 12'de sabitlenmiştir. Bilinen isim sapması korunur. Test sonrası tamamlayıcı deneyler aday seçimine dahil değildir.
+
+### 16.6. Nihai yöntem ve çıktı haritası
+
+CP-004: NLM h=12 → log k=255 → TH-004 adaptif çift eşik (Otsu yüksek, 0,75 düşük oran) → hysteresis → WR-002 → MO-003 erozyon (r=4) → GF-005 adaptif geometri → WS-007 recovery-guided watershed → AR-012 annular recovery. Parametrelerin bağlayıcı kaydı `final_pipeline.json` ve `candidate_registry.json` dosyalarıdır. Validation MAE 1,00, bağımsız test MAE 0,933333 ve marker micro F1 0,981221. Marker eşleştirme tam hücre sınırı segmentasyon metriği veya resmi CTC SEG/TRA skoru değildir.
+
+| Çıktı | İçerik |
+|---|---|
+| `selected_frames.csv` | Seed ve sabit 30 görüntü seçimi |
+| `experiments.csv` | 5861 konfigürasyon/retrospektif kayıt, 40 sütun; pilot, tekrar, oracle ve kısmi uygulama ayrı |
+| `validation_results.csv` | 4 aday, 44 sütun, sıralama ve kare ayrıntıları |
+| `final_pipeline.json` | Dondurulmuş nihai konfigürasyon ve kaynak hash'leri |
+| `test_predictions_locked.csv` | 30 tahmin kaydı, tarihsel manifestin birebir kopyası |
+| `test_results.csv` | 15 test karesi, referans, baseline ve final sayım/hata karşılaştırması |
+| `outputs/*_results.csv`, `*_summary.csv` | Ayrıntılı deney ve değerlendirme tabloları |
+| `outputs/validation_predictions/`, `outputs/test_predictions/` | Tahmin manifestleri, zamanlamalar ve türetilmiş instance haritaları; orijinal/GT kopyası değildir. NPZ kabulü öğretim elemanından doğrulanmalıdır. |
+| `outputs/figures/` | Yerel veri görselleri, histogramlar, karşılaştırmalar, hata montajları ve üç temporal blok grafiği; Git dışında tutulur. Üretici modüller önceki README bölümlerinde listelenir. |
+| `main.ipynb` | Araştırma incelemesi ve isteğe bağlı tek development örneği |
+
+Eksik teslim CSV'leri, kaynak kayıtları mevcut ve hash kontrolleri başarılı ise `python -m src.export_experiments` ve `python -m src.export_validation_results` ile aynı içerikte üretilebilir. Zaman ölçümleri donanıma bağlıdır; mevcut sabit kayıtlar değiştirilmez.
+
+### 16.7. Doğrulama kanıtı ve kalan işler
+
+Yerel terminal kayıtları: 27 yeni test (18 uyarı, 2,23 s); orijinal ortam 694/694 (109 uyarı, 24,47 s); temiz macOS ortamı 694/694 (109 uyarı, 34,93 s); iki ortamda pip check PASS; 17 bağımlılık sürümü ve import PASS. 109 uyarının tümü scikit-image grayreconstruct/NumPy deprecation uyarısıdır; önceki 91 uyarıya gerçek pipeline testlerinden 18 uyarı eklenmiştir. Her iki ortamda her iki notebook modu 19/19 hücre, sıfır hata; temiz kernel ayrı Python yorumlayıcısına bağlanmıştır. CP-004 t011 ara aşama ölçümleri ve nihai label hash'i birebir eşleşmiştir. Son Git diff kontrollerinde dondurulmuş algoritma, tahmin paketi ve orijinal requirements değişmemiştir.
+
+Bu kanıt aynı macOS bilgisayarında iki bağımsız Python ortamını ve örnek CP-004 çıktısını kapsar. Bütün tarihsel grid deneyleri temiz ortamda baştan çalıştırılmadı; Windows/Linux testi ve öğretim elemanının depo erişimi henüz doğrulanmadı. Teknik PDF, zorunlu tablo/şekiller ve kaynakça Commit 17; nihai teslim denetimi Commit 18 kapsamındadır. Veri görüntüleri içeren rapor ve çalıştırılmış notebook çıktıları özel teslim içindir, GitHub'a yüklenmez.

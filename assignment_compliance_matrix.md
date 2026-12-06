@@ -5,7 +5,7 @@
 **Denetim baseline'ı:** `4d28f63` (Commit 13); algoritma kilidi `a516c43`; tahmin kilidi `1d7f881`
 **Normatif kaynak:** `Goruntu_Isleme_Yuksek_Lisans_Midterm_Odevi.docx`, Bölüm 1–21.
 **Kapsam:** Orijinal ödev metni, paylaşılan deney CSV'leri, mevcut kaynak modülleri, görseller ve yerel terminal kayıtları. Commit 14 yerel dosya envanteri, anahtar sözcük taraması, requirements içeriği ve README başlangıcı incelendi. Depo denetimi tamamlandı; bu belge nihai teslim uygunluk onayı değildir. Tam fiziksel Git ağacı, bütün README metni ve temiz kurulum bu ortamda bağımsız olarak sınanmadı.
-**Revizyon:** 3 — Commit 15 adım 1–4 yerel kanıtları işlendi. Yeni otomatik test paketi ve commit kapanışı henüz bekliyor.
+**Revizyon:** 4 — Commit 15 kapanışı ve Commit 16 adım 1–4 yerel kanıtları işlendi. README güncellemesi ve Commit 16 push henüz bekliyor.
 
 ## Durum anahtarı
 
@@ -17,7 +17,7 @@
 
 Dosya adları proje köküne göre yazılmıştır. Deney CSV'leri `outputs/` altındadır; görsellerin Git dışında üretilmesi amaçlanmıştır. Bu belge bir denetim kaydıdır; hocanın vereceği notu öngörmez.
 
-**Revizyon 3 durum dağılımı:** 30 KANITLI, 18 RAPOR, 8 AÇIK, 7 DOĞRULA, 2 SAPMA; toplam 65. Bu sayılar teslim notu veya tamamlanma yüzdesi değildir.
+**Revizyon 4 durum dağılımı:** 33 KANITLI, 19 RAPOR, 4 AÇIK, 7 DOĞRULA, 2 SAPMA; toplam 65. Bu sayılar teslim notu veya tamamlanma yüzdesi değildir.
 
 ## A. Araştırma, deneyler ve bilimsel protokol
 
@@ -49,7 +49,7 @@ Dosya adları proje köküne göre yazılmıştır. Deney CSV'leri `outputs/` al
 | REQ-024 | 13 | 15 test karesinin zorunlu MAE, RMSE, bias, exact-count, süre | `test_results.csv`, `independent_test_summary.csv`; MAE 0,9333, RMSE 1,1547, bias +0,6667, exact %26,67, süre 376,794 ms | KANITLI | Tablo 4 ve 5; marker F1 destekleyici metrik. |
 | REQ-025 | 14 | Üç ayrı blok, üç seri aynı grafikte, değişim ve ani hatalar | `independent_test_temporal_transitions.csv` (24 kayıt), `independent_test_temporal_summary.csv` (8 kayıt), 3 blok grafiği | KANITLI | Şekil 5 (a–c); 12 ardışık geçiş; delta MAE 1,0833. |
 | REQ-026 | 15 | 9 tartışma sorusu, nicel + görsel kanıt | Commit 06–13 deneyleri ve nihai karşılaştırmalar; test sonrası tamamlayıcı deneyler REQ-014/015 | RAPOR | Dokuz sorunun tamamı raporda kanıtla yanıtlanır. |
-| REQ-027 | 20.4–5, 20.9–10 | Deneysel gerekçe, kodla metrik, tekrarlanabilirlik | 618 yerel test; 10 check-only, 16 kritik hash; 4d28f63 temiz/push | KANITLI | Teslim notebook ve rapor üzerinden uçtan uca doğrulama. 91 bilinen bağımlılık uyarısı açıklanır. |
+| REQ-027 | 20.4–5, 20.9–10 | Deneysel gerekçe, kodla metrik, tekrarlanabilirlik | Commit 15 dd261a9: 667 test; Commit 16: orijinal ve temiz macOS ortamında 694/694, pip check, iki notebook modu ve tarihsel CP-004 hash kontrolü PASS. | KANITLI | Rapor ve teslim kontrolünde sun; 109 bilinen bağımlılık uyarısını açıkla. Tüm tarihsel gridler temiz ortamda yeniden yürütülmedi. |
 | REQ-028 | 20.1 | Bireysel çalışma | Ödevin bireysel teslim koşulu | DOĞRULA | Öğrenci çalışmayı ve yöntemleri bizzat açıklayabilmeli; varsa dersin AI kullanım kurallarına uygun davranmalı. |
 | REQ-029 | 12.5–6, 18.4 | `test_predictions_locked.csv` adıyla test referansları öncesinde kayıt ve ayrı commit | `1d7f881` içinde `outputs/test_predictions/manifest.csv`; kökteki birebir alias `4d28f63` içinde. İki dosya SHA-256 `5e9c91610a3f8036fe9394d21e1196d8c24f0a2508e61b2736858640c4dc7841` | SAPMA | İçerik önceden kilitli, zorunlu dosya adı geç oluşturulmuş. README/raporda dürüstçe açıkla; geçmişi değiştirme. Hocanın biçimsel kabulü garanti değildir. |
 
@@ -75,7 +75,7 @@ Yaklaşık **6–8 sayfa** ana metin; kaynakça ve ekler bu sınıra dahil deği
 | FIG-01 | Şekil 1: final akış diyagramı | `final_pipeline.json` ve yürütme sırası | AÇIK |
 | FIG-02 | Şekil 2: orijinal/dönüşüm/histogram | Development t011 dönüşüm/histogram grafikleri | RAPOR |
 | FIG-03 | Şekil 3: segmentasyon/morfoloji karşılaştırması | Development threshold ve morphology görselleri | RAPOR |
-| FIG-04 | Şekil 4: nihai pipeline'ın aşama aşama çıktıları | Eski aşama izi geometriye kadar; WS ve AR dahil tek dev örneği henüz doğrulanmadı | AÇIK |
+| FIG-04 | Şekil 4: nihai pipeline'ın aşama aşama çıktıları | `src/final_pipeline_visualization.py`: t011 için 11 aşama, 12 panel; yerel PNG üretimi, git ignore ve tarihsel label hash PASS. | RAPOR |
 | FIG-05 | Şekil 5: üç ayrı test bloğu, üç seri | `B01/B02/B03_temporal_counts.png` | RAPOR |
 | FIG-06 | Şekil 6: başarılı, hatalı, zor örnekler | t008/t011/t063/t073/t074, hata montajı | RAPOR |
 | REP-09 | 17: Bütün şekil/tablolara numaralı atıf ve yorum | Son PDF üzerinden denetim | AÇIK |
@@ -86,22 +86,22 @@ FIG-04 için gerekirse yalnızca development t011 üzerinde sabit CP-004 aşamal
 
 | ID | Gereksinim | Kanıt / mevcut durum | Durum | Kapatma ölçütü |
 |---|---|---|---|---|
-| DEL-01 | README.md: amaç, veri linki, seed, gereksinimler, notebook ve sıra, final, CSV/grafik açıklaması | README başlangıcı incelendi: amaç, veri linki, seed, Python sürümü ve kurulum mevcut. Notebook ve bütünleşik çalışma sırası hâlâ ileriki commitlere bırakılmış. | AÇIK | README bütününü incele, eski ileriye dönük ifadeleri güncelle ve notebook/çalıştırma sırasını tamamla. |
-| DEL-02 | requirements.txt, sürümler | Yerel `pip check` PASS. `requirements.txt` içeriği incelendi; tüm paketler sabit sürümlü, Jupyter/ipykernel, imagecodecs, NumPy, SciPy, scikit-image ve OpenCV mevcut. Tam macOS ortam dökümü ve appnope dahil. | DOĞRULA | Commit 16: Python 3.14.6 ile temiz kurulum ve notebook çalışması; macOS özgü paketlerin taşınabilirlik etkisini değerlendir, kilitli deney ortamını değiştirme. |
-| DEL-03 | main.ipynb | Yerel `git ls-files` envanterinde .ipynb yok. | AÇIK | Jupyter'da çalışır; deney aşamalarını, sabit sonuçları ve güvenli yeniden üretme akışını gösterir; gömülü veri görüntüsü yok. |
+| DEL-01 | README.md: amaç, veri linki, seed, gereksinimler, notebook ve sıra, final, CSV/grafik açıklaması | README başlangıcı incelendi; Commit 16 çalışma talimatları eki hazır, yerelde uygulanması bekleniyor. | DOĞRULA | Eski notebook placeholder metnini güncelle, bütün README ve güncel çalışma sırasını son teslimde kontrol et. |
+| DEL-02 | requirements.txt, sürümler | Orijinal requirements.txt değişmedi; requirements-portable.txt 17 temel sürüm, temiz macOS kurulumu, 17/17 sürüm/import, pip check ve 694 test PASS. | KANITLI | İki profil ve Python 3.14.6 belgelenir; Windows/Linux uyumluluğu doğrulanmadı. |
+| DEL-03 | main.ipynb | main.ipynb: 39 hücre/19 kod hücresi; orijinal ve temiz macOS ortamında iki mod 19/19, sıfır hata; yerel testler PASS. | KANITLI | Commit 16 ile Git kaydı ve son erişim denetimi; varsayılan inceleme ve isteğe bağlı dev örneği korunur. |
 | DEL-04 | selected_frames.csv | Sabit hash ve Git kaydı | KANITLI | Korunur. |
 | DEL-05 | experiments.csv | Kökte üretildi: 5861 kayıt × 40 sütun, 57618 kaynak kare kaydı (100 retrospektif oracle kaydı dahil); SHA-256 `071be864b8ee3dc428ed52ece89027feb2746754b74603eccb97b09d404db446` yerel üretim ve check-only ile aynı. | KANITLI | Korunur; kayıt türleri, 28 kısmi konfigürasyon/84 abstention ve 10 oracle ayrı açıklanır. Tam CSV bu denetim ortamına yüklenmedi. |
 | DEL-06 | validation_results.csv | Kökte 4 aday × 44 sütun; 20 kare-aday kaydı ve 60 zaman ölçümüne dayalı; SHA-256 `05a08c95f4693d1842bdc299690bb07cf82fa98f461b6728035d104e530df452` bağımsız ve yerel üretimde aynı. | KANITLI | CP-004 ve tarihsel sıralama korunur; Tablo 3 hazırlanır. |
 | DEL-07 | final_pipeline.json | SHA-256 `9c7fac8ec618294bd342360672de05108dd6569d9c391a37fd9233fa2f9528b9` | KANITLI | Korunur. |
 | DEL-08 | test_predictions_locked.csv | Kökte mevcut, manifestle byte-identical | SAPMA | REQ-029'a bak. |
 | DEL-09 | test_results.csv | 15 kare + başlık; zorunlu sayım/hata sütunları | KANITLI | Korunur. |
-| DEL-10 | 18.1: 10 işlevin tekrar üretilebilirliği | Yerel `git ls-files src tests` modüler kaynak ve 19 test dosyasını doğruluyor; notebook ve temiz kurulum/çalışma denetimi bekliyor. | DOĞRULA | Arşiv yerleştirme, seçim, referans, baseline, deneyler, tablolar, validation, freeze, test tahmini ve test değerlendirmesi için aşamalı talimat. Teslim sürümü kilitli tahminleri kullanır. |
+| DEL-10 | 18.1: 10 işlevin tekrar üretilebilirliği | Modüler kaynaklar, 694 test iki ortamda PASS; notebook iki mod, gerçek t011 hash ve kayıt denetimleri PASS. Tarihsel çalışma sırası README ekinde. | DOĞRULA | Tam tarihsel grid yeniden yürütülmedi; son teslimde 18.1 işlevleri ve çalışma talimatları gözden geçirilir. Kilitli tahminler değiştirilmez. |
 | DEL-11 | 18.4: ayrı commit'ler | a516c43 / 1d7f881 / 4d28f63 | KANITLI | Git geçmişi korunur; REQ-029 açıklanır. |
 | DEL-12 | 18.5: orijinal görüntü ve referans maskesi Git'e konmaz | Yerel `git ls-files data/` ve `git log --all --oneline -- data/` boş; takip edilen TIFF/PNG/JPG/ZIP yok; 20 validation + 30 test NPZ tahmin haritası takip ediliyor. | DOĞRULA | Orijinal/GT dosyaları için mevcut envanter olumlu; data/ dışındaki geçmiş dosya yolları ayrıca denetlenebilir. NPZ formatındaki türetilmiş label haritalarının 18.5 kapsamındaki kabulü öğretim elemanından doğrulanmalı. Git geçmişi otomatik değiştirilmez. |
-| DEL-13 | 18.5: notebook çıktılarını temizleme | Notebook henüz yok | AÇIK | Git'teki .ipynb dosyasında gömülü veri görselleri ve ekleri yok. |
+| DEL-13 | 18.5: notebook çıktılarını temizleme | main.ipynb gömülü çıktı/attachment kontrolü otomatik testte PASS; çalıştırılmış kopyalar geçici dizinde; özel PNG Git ignore PASS. | KANITLI | Commit 16 ve nihai Git ağacında kontrolü tekrarla. |
 | DEL-14 | 19.1: teknik PDF | Henüz yok | AÇIK | 6–8 sayfa, zorunlu bölüm/şekil/tablo, kaynakça ve ekler. |
-| DEL-15 | 19.2–3: GitHub ve erişilebilir notebook | Git push başarılı; notebook ve öğretim elemanı erişimi henüz denetlenmedi | DOĞRULA | Repository linki ve varsa private erişim yetkisi. |
-| DEL-16 | 19.4–5: CSV ve tekrar üretilebilirlik | Mevcut sonuçlar, seed, hash ve Git geçmişi | DOĞRULA | Eksik CSV'ler, README, requirements, notebook ve temiz çalışma doğrulaması. Zaman ölçümleri donanıma bağlı, kaydedilen ölçümler sabit kalır. |
+| DEL-15 | 19.2–3: GitHub ve erişilebilir notebook | dd261a9 Git push PASS; main.ipynb yerelde doğrulandı, henüz commit edilmedi. | DOĞRULA | Commit 16 push ve öğretim elemanı erişimi doğrulanmalı. |
+| DEL-16 | 19.4–5: CSV ve tekrar üretilebilirlik | Altı kök CSV/JSON mevcut; seed/hash, 694 test iki ortamda ve iki notebook modu PASS. README eki hazır. | DOĞRULA | Son teslim tutarlılığı ve README uygulaması doğrulanmalı; süreler donanıma bağlıdır. |
 
 ## D. Rubrik (Bölüm 21) – kanıt yerleşimi
 
@@ -159,7 +159,7 @@ Keskinleştirme işaretli veya kayan noktalı aritmetik ile hesaplanır; sonuç 
 
 Denetim belgesi tamamlanmıştır, teslim henüz tamamlanmamıştır. İki zorunlu yöntem, üç kök teslim dosyası, README, rapor ve görseller için açık işler devam etmektedir. `test_predictions_locked.csv` isim sapması değişmeden açıklanır. 18.5 kapsamında NPZ kabulü ve öğretim elemanının test sonrası tamamlayıcı deneyleri kabulü bu denetimle garanti edilemez.
 
-## G. Commit 15 adım 1–4 — güncel kanıt ve kalan işler
+## G. Commit 15 adım 1–4 — tarihsel ara denetim kaydı
 
 Commit 14 `a064b86` ile denetim belgesi push edildi. Commit 15 yerel kayıtları: smoke, check-only ve preflight başarılı; 10 development görüntüsünde 6 yöntem × 10 = 60 kayıt; 6 özet; 2 görsel. Baseline 10/10 geçmiş kontrollerle uyumlu. Yeni validation/test görüntüsü veya referansı okunmadı; CP-004 seçimi değişmedi. Tamamlayıcı kayıtların gerçek faz etiketi `post_test_supplementary_development`, seçim uygunluğu `False`.
 
@@ -175,3 +175,23 @@ Commit 14 `a064b86` ile denetim belgesi push edildi. Commit 15 yerel kayıtları
 Commit 15 adım 4 sonunda 618/618 mevcut test ve pip check başarılı; 91 bilinen uyarı değişmedi. Yeni `tests/test_submission_exports.py` paketinde bağımsız ortamda 43 test başarılı, tam yerel depo gerektiren 6 test henüz bekliyor. Bu kayıt commit/push onayı değildir.
 
 Kalan kapsam: Commit 15 test ve README kapanışı; Commit 16 notebook, README, temiz kurulum ve yeniden üretilebilirlik; Commit 17 rapor, şekiller ve kaynakça; Commit 18 nihai teslim. REQ-029/DEL-08 isim sapması ve DEL-12 NPZ kabulü değişmedi; test sonrası deneylerin öğretim elemanı tarafından kabulü de açık kalır.
+
+## H. Commit 15 kapanışı ve Commit 16 adım 1–4 kanıtı
+
+Commit 15 `dd261a9` main/origin/main senkron; 10 dosya, 667 test, 9 hash doğrulaması ve kilitli dosya diff kontrolleri PASS. G bölümü önceki ara durumu tarihsel olarak korur.
+
+| Kontrol | Orijinal macOS ortamı | Temiz macOS ortamı |
+|---|---|---|
+| Python | 3.14.6 | 3.14.6 |
+| Tam test paketi | 694/694, 24,47 s | 694/694, 34,93 s |
+| Pip check | PASS | PASS |
+| Notebook varsayılan | 19/19, 0 hata | 19/19, 0 hata |
+| Notebook development | 19/19, 0 hata | 19/19, 0 hata |
+| CP-004 t011 | 23 instance, 57787 piksel, 0 fallback | Aynı |
+| Label SHA-256 | Tarihsel hash eşleşti | Tarihsel hash eşleşti |
+
+27 yeni test 2,23 s içinde PASS. İki ortamda 109 uyarı (84 candidate, 7 targeted, 18 notebook); hepsi bilinen scikit-image/NumPy deprecation uyarısı. Temiz ortam 17 temel paket sürümü ve import PASS. Kernel argv temiz yorumlayıcıyı gösteriyor. Check-only ve Git diff kayıtları kilitli araştırmanın değişmediğini gösteriyor.
+
+Tarihsel t011 label SHA-256: `4843d24c9fa52899ab19efdf8e76a5acb48f9d79a7548329bbdeb2fc94f34fb7`. Özel 12 panelli PNG yerelde üretildi ve ignore doğrulandı; yerelde üretilen son görsel dosyası bu denetim ortamında ayrıca incelenmedi. GitHub notebook gömülü çıktı/attachment içermeyecek; çalıştırılmış kopyalar geçici dizinde kalır.
+
+Kapsam sınırı: Aynı macOS bilgisayarında iki ayrı ortam sınandı, diğer işletim sistemleri ve tüm tarihsel gridlerin sıfırdan yeniden yürütülmesi doğrulanmadı. README eki hazır ancak tam README yerel uygulaması ve commit/push henüz bekliyor. Şekil 4 görseli hazır; rapora yerleştirilmesi gerekiyor. REQ-029/DEL-08 isim sapması, DEL-12 NPZ kabulü, test sonrası deneylerin kabulü ve bireysel çalışma koşulu korunur.
