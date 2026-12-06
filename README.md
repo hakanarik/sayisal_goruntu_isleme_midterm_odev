@@ -247,3 +247,143 @@ optimizasyonu için kullanılmayacaktır.
 - Toplam proje testleri: 65
 
     python -m pytest tests/ -v
+
+## Baseline Hücre Segmentasyonu ve Sayımı
+
+Deney kimliği: BASELINE-001
+
+Baseline yöntemi, ileri görüntü işleme yöntemlerinin
+performansını karşılaştırmak amacıyla oluşturulmuştur.
+
+### Algoritma Konfigürasyonu
+
+| Parametre | Değer |
+|---|---|
+| Girdi | Orijinal uint8 gri seviyeli görüntü |
+| Yoğunluk dönüşümü | Yok |
+| Gürültü filtreleme | Yok |
+| Threshold yöntemi | Otsu |
+| Threshold seçimi | Görüntü başına otomatik |
+| Connectivity | 8 |
+| Minimum alan filtresi | Yok |
+| Morfolojik işlemler | Yok |
+| Watershed | Yok |
+| Nesne sayımı | Connected Components |
+
+### Development Deney Sonuçları
+
+| Metrik | Değer |
+|---|---:|
+| Görüntü sayısı | 10 |
+| Toplam referans hücre gözlemi | 222 |
+| Toplam tahmin edilen bileşen | 8294 |
+| MAE | 807.20 |
+| RMSE | 821.241864 |
+| Bias | +807.20 |
+| Exact-count Accuracy (%) | 0 |
+| Fazla sayım yapılan görüntü | 10 |
+| Eksik sayım yapılan görüntü | 0 |
+| Ortalama Otsu threshold | 31.60 |
+| Ortalama ön plan oranı (%) | 3.026905 |
+| Tek piksellik bileşen | 4690 |
+| 10 pikselden küçük bileşen | 7595 |
+| Ortalama referans bölgesi kapsaması (%) | 42.320974 |
+| Ortalama işlem süresi (ms) | 2.817929 |
+| Medyan işlem süresi (ms) | 2.046333 |
+
+### Referans Örtüşme Analizi
+
+| Örtüşme türü | Referans gözlemi |
+|---|---:|
+| Hiç örtüşme bulunmayan | 29 |
+| Tek bileşenle örtüşen | 4 |
+| Birden fazla bileşenle örtüşen | 189 |
+| Toplam | 222 |
+
+GT/TRA anotasyonları tam segmentasyon maskeleri
+olarak değerlendirilmemektedir.
+
+Referans bölgesi kapsama oranı, piksel düzeyinde
+segmentasyon doğruluğu, IoU veya Dice skoru değildir.
+
+Örtüşme sayıları da doğrudan nesne düzeyinde
+precision veya recall olarak yorumlanamaz.
+
+### Akademik Bulgular
+
+- Global Otsu eşikleme tek başına güvenilir hücre
+  sayımı için yeterli değildir.
+- Bileşenlerin yaklaşık %91.57'si 10 pikselden küçüktür.
+- Düşük yoğunluklu hücrelerin bazıları kaçırılmaktadır.
+- Hücre bölgelerinde çok sayıda parçalı bileşen oluşmaktadır.
+- Bütün development görüntülerinde fazla sayım görülmüştür.
+- Minimum alan filtresi tek başına kaçırılan hücreleri
+  geri getiremez.
+- Yoğunluk dönüşümleri, gürültü filtreleme, çift
+  eşikleme ve morfolojik yöntemler araştırılacaktır.
+
+Baseline algoritması sonraki deneylerde karşılaştırma
+referansı olarak değiştirilmeden korunacaktır.
+
+### İlk Baseline Deneyi
+
+    python -m src.baseline
+
+### Segmentasyon Hata Analizi
+
+    python -m src.baseline_diagnostics
+
+### Performans Metrikleri
+
+    python -m src.metrics
+
+### Toplu Development Deneyi
+
+    python -m src.baseline_experiment
+
+### Karşılaştırmalı Görselleştirme
+
+    python -m src.baseline_visualization
+
+### Sayısal Deney Çıktıları
+
+- outputs/baseline_development_results.csv
+- outputs/baseline_development_metrics.csv
+
+### Görsel Deney Çıktıları
+
+- outputs/figures/baseline/t011_baseline.png
+- outputs/figures/baseline/baseline_performance.png
+- outputs/figures/baseline/baseline_comparison_01.png
+- outputs/figures/baseline/baseline_comparison_02.png
+
+### İşlem Süresi Ölçümü
+
+İşlem süresine eşikleme, bağlı bileşen analizi,
+nesne sayımı ve algoritmanın girdi kontrolleri dahildir.
+
+Diskten görüntü okuma, referans okuma, hata analizi
+ve grafik oluşturma ölçüme dahil değildir.
+
+İşlem süreleri tek çalıştırmadan elde edilen ön
+ölçümlerdir. Donanım ve sistem yüküne bağlı değişebilir.
+
+### Test Verisi Güvenliği
+
+Baseline deneyi yalnızca seçilmiş 10 development
+görüntüsü üzerinde gerçekleştirilmiştir.
+
+Validation görüntülerinde segmentasyon yapılmamıştır.
+Test görüntüleri ve test referansları kullanılmamıştır.
+
+### Otomatik Testler
+
+- Baseline: 10 test
+- Baseline Diagnostics: 4 test
+- Metrics: 9 test
+- Baseline Experiment: 2 test
+- Baseline Visualization: 2 test
+- Yeni test sayısı: 27
+- Toplam proje testleri: 92
+
+    python -m pytest tests/ -v

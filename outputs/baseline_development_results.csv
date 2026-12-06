@@ -1,0 +1,11 @@
+experiment_id,method,sequence,frame,filename,data_group,seed,threshold,reference_count,predicted_count,error,absolute_error,squared_error,foreground_pixels,foreground_ratio_pct,single_pixel_components,components_below_10px,no_overlap_references,single_overlap_references,multiple_overlap_references,mean_reference_coverage_pct,processing_time_ms
+BASELINE-001,Otsu + Connected Components,01,11,t011.tif,development,31426,34.000000,23,1033,1010,1010,1020100,24420,2.328873,599,975,6,0,17,31.709718,9.560000
+BASELINE-001,Otsu + Connected Components,01,12,t012.tif,development,31426,34.000000,23,1046,1023,1023,1046529,23610,2.251625,606,996,4,1,18,32.534749,2.465208
+BASELINE-001,Otsu + Connected Components,01,15,t015.tif,development,31426,33.000000,23,1041,1018,1018,1036324,27642,2.636147,571,970,5,2,16,35.254489,1.848084
+BASELINE-001,Otsu + Connected Components,01,43,t043.tif,development,31426,31.000000,24,851,827,827,683929,32525,3.101826,469,765,5,0,19,39.913670,1.960500
+BASELINE-001,Otsu + Connected Components,01,46,t046.tif,development,31426,31.000000,24,833,809,809,654481,33305,3.176212,462,762,4,0,20,40.744157,2.180959
+BASELINE-001,Otsu + Connected Components,01,53,t053.tif,development,31426,30.000000,21,775,754,754,568516,33880,3.231049,440,697,1,1,19,47.535322,2.061458
+BASELINE-001,Otsu + Connected Components,01,54,t054.tif,development,31426,31.000000,21,706,685,685,469225,35169,3.353977,391,635,1,0,20,48.239255,2.023125
+BASELINE-001,Otsu + Connected Components,01,55,t055.tif,development,31426,31.000000,21,707,686,686,470596,35093,3.346729,392,638,1,0,20,49.028448,2.082750
+BASELINE-001,Otsu + Connected Components,01,59,t059.tif,development,31426,30.000000,21,672,651,651,423801,35444,3.380203,398,596,1,0,20,48.394198,2.031208
+BASELINE-001,Otsu + Connected Components,01,61,t061.tif,development,31426,31.000000,21,630,609,609,370881,36306,3.462410,362,561,1,0,20,49.855730,1.966000
